@@ -146,21 +146,27 @@ fn leave_token(workspace: &Path, token: &str) {
 /// also be the same person, which only Linux tells.
 #[cfg(target_os = "linux")]
 fn is_stranger(request: &Request) -> bool {
-    let Some(from) = request.remote_addr().map(|a| a.port()) else { return true };
-    let me = std::fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).unwrap_or(0);
-    let owner = ["/proc/net/tcp", "/proc/net/tcp6"].iter().find_map(|list| caller(&std::fs::read_to_string(list).ok()?, from, port()));
-    owner.is_some_and(|uid| uid != 0 && uid != me)
+    let Some(std::net::SocketAddr::V4(from)) = request.remote_addr().copied() else { return true };
+    let Ok(me) = std::fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)) else { return true };
+    let to = std::net::SocketAddrV4::new(std::net::Ipv4Addr::LOCALHOST, port());
+    let owner = ["/proc/net/tcp", "/proc/net/tcp6"].iter().find_map(|list| caller(&std::fs::read_to_string(list).ok()?, from, to));
+    // The administrator can read everything anyway.
+    owner != Some(me) && owner != Some(0)
 }
 #[cfg(not(target_os = "linux"))]
 fn is_stranger(_: &Request) -> bool {
     false
 }
 
-/// Who holds the connection between these two ports, from Linux's own list.
+/// Who holds the calling end of an open connection, from Linux's own list. Closed ones have lost their owner.
 #[cfg(any(target_os = "linux", test))]
-fn caller(list: &str, from: u16, to: u16) -> Option<u32> {
-    let port = |end: &str| u16::from_str_radix(end.rsplit(':').next()?, 16).ok();
-    list.lines().skip(1).map(|line| line.split_whitespace().collect::<Vec<_>>()).find(|w| w.len() > 7 && port(w[1]) == Some(from) && port(w[2]) == Some(to))?[7].parse().ok()
+fn caller(list: &str, from: std::net::SocketAddrV4, to: std::net::SocketAddrV4) -> Option<u32> {
+    let is = |end: &str, at: std::net::SocketAddrV4| {
+        let plain = format!("{:08X}:{:04X}", u32::from_ne_bytes(at.ip().octets()), at.port());
+        // Some programs use the newer kind of address, which has the old one at its end.
+        end == plain || end.strip_prefix("0000000000000000FFFF0000") == Some(plain.as_str())
+    };
+    list.lines().map(|line| line.split_whitespace().collect::<Vec<_>>()).find(|w| w.len() > 7 && w[3] == "01" && is(w[1], from) && is(w[2], to))?[7].parse().ok()
 }
 
 /// A command that never flashes a console window.
@@ -544,8 +550,15 @@ fn open(app: &App, input: &Value) -> Result<Value, String> {
 mod tests {
     #[test]
     fn knows_who_is_calling() {
-        let list = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   0: 0100007F:2007 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 5\n   1: 0100007F:2007 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 6\n   2: 0100007F:C350 0100007F:2007 01 00000000:00000000 00:00000000 00000000  1001        0 7\n";
-        assert_eq!(super::caller(list, 50000, 8199), Some(1001));
-        assert_eq!(super::caller(list, 50001, 8199), None);
+        let row = |from: &str, to: &str, state: &str, uid: u32| format!("   1: {from} {to} {state} 00000000:00000000 00:00000000 00000000  {uid}        0 5\n");
+        let (from, to) = ("127.0.0.1:50000".parse().unwrap(), "127.0.0.1:8199".parse().unwrap());
+        let ours = row("0100007F:C350", "0100007F:2007", "01", 1001);
+        assert_eq!(super::caller(&ours, from, to), Some(1001));
+        assert_eq!(super::caller(&row("0000000000000000FFFF00000100007F:C350", "0000000000000000FFFF00000100007F:2007", "01", 1001), from, to), Some(1001));
+        // Another address with the same port, the answering end, and a closed connection are not the caller.
+        for other in [row("0200007F:C350", "0100007F:2007", "01", 1000), row("0100007F:2007", "0100007F:C350", "01", 1000), row("0100007F:C350", "0100007F:2007", "06", 0)] {
+            assert_eq!(super::caller(&other, from, to), None);
+            assert_eq!(super::caller(&(other + &ours), from, to), Some(1001));
+        }
     }
 }
