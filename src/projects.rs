@@ -347,8 +347,8 @@ fn safe_to_compare(path: &str) -> bool {
         let lfs = ["git-lfs clean -- %f", "git-lfs filter-process"].contains(&value);
         !["system", "global", "command"].contains(&pair[0]) && (filter && !lfs || key.starts_with("lfs.extension."))
     });
-    let Some(files) = git(path, &["ls-files", "--stage", "-z"]).filter(|_| !own_program) else { return false };
-    !files.split('\0').filter(|f| f.starts_with("160000 ")).filter_map(|f| f.split_once('\t')).any(|(_, sub)| Path::new(path).join(sub).join(".git").exists())
+    // ":/" is the whole project, also when this folder is only a part of it. Git marks a submodule with 160000.
+    !own_program && git(path, &["ls-files", "--stage", "-z", "--", ":/"]).is_some_and(|files| !files.split('\0').any(|f| f.starts_with("160000 ")))
 }
 
 /// Checks every extra worktree. "done" means nothing in it exists only on this PC,
@@ -382,7 +382,7 @@ fn check_tree(path: &str) -> Value {
     if !Path::new(path).is_dir() {
         return json!({ "name": name, "path": path, "verdict": "missing", "last": "" });
     }
-    let status = if safe_to_compare(path) { git(path, &["status", "--porcelain"]) } else { None };
+    let status = if safe_to_compare(path) { git(path, &["status", "--porcelain", "--ignore-submodules=all"]) } else { None };
     let ahead = git(path, &["rev-list", "--count", "HEAD", "--not", "--remotes"]).and_then(|n| n.parse::<u32>().ok());
     let last = git(path, &["log", "-1", "--format=%cs"]).unwrap_or_default();
     let (verdict, count) = match (status, ahead) {
@@ -412,6 +412,10 @@ mod tests {
         assert_eq!(check_tree(&shop)["verdict"], "unpushed");
         std::fs::write(folder.join("shop/a.txt"), "two!").unwrap();
         assert_eq!(check_tree(&shop)["verdict"], "unsaved");
+
+        run(&shop, &["update-index", "--add", "--cacheinfo", "160000,1111111111111111111111111111111111111111,part"]);
+        assert_eq!(check_tree(&shop)["verdict"], "unknown");
+        run(&shop, &["update-index", "--force-remove", "part"]);
 
         // Each trap leaves a file behind when it runs. Plain git runs it, so finding no file means something.
         let trap = format!("touch '{mark}'; cat");

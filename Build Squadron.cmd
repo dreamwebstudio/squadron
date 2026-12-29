@@ -4,7 +4,7 @@ cd /d "%~dp0"
 set "CARGO=%USERPROFILE%\.cargo\bin\cargo.exe"
 rem To put the app somewhere else, such as next to settings made by hand, make a local.cmd with: set "HOME_DIR=C:\some\folder"
 set "HOME_DIR=%LOCALAPPDATA%\Programs\Squadron"
-if exist local.cmd call local.cmd
+if exist "%~dp0local.cmd" call "%~dp0local.cmd"
 set "APP=%HOME_DIR%\Squadron.exe"
 if not exist "%CARGO%" goto norust
 echo Building Squadron. The first time takes a minute or two.

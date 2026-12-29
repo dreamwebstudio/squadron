@@ -625,6 +625,8 @@ const Draw = (() => {
 </script>
 <script>
 const TOKEN = "__TOKEN__";
+// Lets a reload ask for a new key. Only this window can read it, and only on this port.
+sessionStorage.setItem("squadron", TOKEN); window.history.replaceState(null, "", "/");
 const $ = id => document.getElementById(id);
 const saved = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };

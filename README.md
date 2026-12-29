@@ -1,7 +1,7 @@
 <p align="center"><img src="art/logo.svg" width="88" alt=""></p>
 <h1 align="center">Squadron</h1>
 <p align="center">See your AI coding agents, your projects and your computer in one window.</p>
-<p align="center"><a href="#download">Download</a> &nbsp; <a href="docs/GUIDE.md">Guide</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#tech-stack">Tech stack</a> &nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="#download">Download</a> &nbsp; <a href="docs/GUIDE.md">Guide</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#tech-stack">Tech stack</a> &nbsp; <a href="#cicd-pipeline">CI/CD</a> &nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
 ![The Overview screen: agents at work in the middle, the projects they work on around them](docs/overview.jpg)
 
@@ -168,20 +168,56 @@ Other tools use `GET /hook` (instructions) and `/api/hook` (send a report, or re
 ### Security
 
 - It listens on `127.0.0.1` only, and checks the host name of every request, which stops DNS rebinding.
-- The window opens with a key that works once. After that it uses an `HttpOnly`, `SameSite=Strict` cookie and a token that is new each run.
+- The window opens with a key that works once. The page then carries a token that is new each run, kept where only that window can read it.
 - Anything that looks like a password, key or token is hidden before it reaches the window.
 - Programs start by their full path, and git runs without the hooks, filters and monitors that a project may name.
 
 [SECURITY.md](SECURITY.md) has the details, and how to report a problem.
 
-### From code to download
+## CI/CD pipeline
 
-1. **Every change** runs the tests on Windows, Linux (Intel and ARM) and Mac.
-2. **Packages** are built for all three, with the folder names of the builder taken out.
-3. **A trial run** opens the Linux and Mac packages as a new person would: setup, finding projects, setting up an agent, the window key and the token. On Linux it also installs and removes itself. The Windows package is tried by hand.
-4. **A version tag** publishes the packages with their SHA-256 checksums, but only if all of that passed.
+Every step from a change to a download runs on GitHub Actions, in [one workflow file](.github/workflows/build.yml). Nobody uploads a download by hand, so what you get is built from the code you see.
 
-To build it, `cargo run --release` is enough. [CONTRIBUTING.md](CONTRIBUTING.md) lists what each source file does.
+```mermaid
+flowchart LR
+  P[Push or pull request] --> W[Windows: test, package, try]
+  P --> M[Mac: test, package, try]
+  W --> L[Linux: try and test, Intel and ARM]
+  L --> Q{Version tag?}
+  M --> Q
+  Q -->|yes| R[Release with checksums]
+  Q -->|no| E[Done]
+```
+
+**When it runs:** on every push to `main`, every pull request, every version tag such as `v1.0.1`, and by hand from the Actions tab. A newer push to the same branch replaces the run before it. A release is never cut short.
+
+| Job | Runs on | What it does |
+|---|---|---|
+| `windows-and-linux` | Windows | Runs the tests. Builds the Windows app and both Linux apps, and packs them. Tries the Windows download |
+| `try-linux` | Ubuntu, Intel and ARM | Tries each Linux download on its own kind of processor. Runs the tests there |
+| `mac` | macOS | Runs the tests. Builds one app for Apple and Intel processors, gives it a basic signature, packs it and tries it |
+| `release` | Ubuntu | Only for a version tag, and only if every job above passed. Collects the downloads, writes `SHA256SUMS.txt` and publishes the release |
+
+**Continuous integration: is the change good?**
+
+- The tests cover how agents are read, how checklists are counted, that secrets stay hidden, settings, installing, and that a project cannot make Squadron run its programs.
+- `--locked` makes every build use exactly the library versions in `Cargo.lock`.
+- The packaging stops if the builder's user name is found inside the app.
+
+**Trying it like a new person.** The packed download itself is opened in an empty user folder. The check then goes through the first start: setup opens, projects are found and listed, an agent is set up, the window opens with its key and only once, and strangers are refused. On Windows and Linux it also installs and removes itself. These are [`share/try.ps1`](share/try.ps1) and [`share/try.sh`](share/try.sh).
+
+**Continuous delivery: getting it to you.**
+
+1. The version goes up in `Cargo.toml`, and a tag with that number is pushed.
+2. All jobs run again for exactly that code.
+3. The release appears with `Squadron.zip`, `Squadron-Linux.tar.gz`, `Squadron-Linux-ARM.tar.gz`, `Squadron-Mac.zip` and `SHA256SUMS.txt`.
+4. The download links on this page always point to the newest release. Squadron does not update itself: open a newer download to update.
+
+**Keeping the pipeline safe.** Jobs may only read the code. Only the release job may write, and it has no keys besides the short-lived one GitHub gives each run. Pull requests from others run without any secrets, because there are none. GitHub reports known problems in the libraries.
+
+**What it does not cover yet.** The apps are not signed with a paid certificate, and nobody clicks through the window on a Mac or a Linux desktop. Those are good places to [help](CONTRIBUTING.md).
+
+**On your own computer:** `cargo test` runs the tests, `cargo run --release` builds and opens it, and `Package Squadron.cmd` makes the Windows and Linux downloads. [CONTRIBUTING.md](CONTRIBUTING.md) lists what each source file does.
 
 ## Contribute
 

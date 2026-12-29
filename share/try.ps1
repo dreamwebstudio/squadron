@@ -1,0 +1,45 @@
+# The same check as try.sh, for Windows: opens the download as a new person would, asks it everything the window asks
+# first, and removes it. It installs for real, so GitHub runs it on a computer of its own.
+# usage: share/try.ps1 <Squadron.zip>
+param([Parameter(Mandatory)][string]$zip)
+$ErrorActionPreference = 'Stop'
+if (-not $env:CI) { throw 'This installs and removes Squadron for real, so it only runs on GitHub.' }
+$new = Join-Path ([IO.Path]::GetTempPath()) "new person $PID"
+$env:USERPROFILE = "$new\home"; $env:APPDATA = "$new\roaming"; $env:LOCALAPPDATA = "$new\local"
+$env:SQUADRON_PORT = '8297'; $env:SQUADRON_NO_WINDOW = '1'; $env:SQUADRON_LINKS = "$new\links"
+foreach ($name in 'SQUADRON_DIR', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+$note = "$new\home\.claude\CLAUDE.md"
+foreach ($folder in 'home\.claude\projects', 'home\projects\shop\.git', 'home\projects\blog\.git', 'roaming', 'local', 'links') { New-Item -ItemType Directory -Force "$new\$folder" | Out-Null }
+[IO.File]::WriteAllText($note, "# Mine`n")
+$at = "http://127.0.0.1:$env:SQUADRON_PORT"
+function Test-That([bool]$fine, [string]$what) { if (-not $fine) { throw "It does not do this: $what" }; $what }
+function Get-Code([string[]]$ask) { & curl.exe -s -o NUL -w '%{http_code}' @ask }
+function Send-Ask([string]$path, $body) {
+    $more = if ($null -ne $body) { @{ Method = 'Post'; ContentType = 'application/json'; Body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $body -Depth 6)) } } else { @{} }
+    Invoke-RestMethod "$at$path" -Headers @{ 'X-Squadron' = $script:token } -TimeoutSec 60 @more
+}
+
+Expand-Archive $zip "$new\download"
+Start-Process (Get-ChildItem "$new\download" -Recurse -Filter Squadron.exe)[0].FullName
+foreach ($i in 1..40) { if ((Get-Code "$at/hook") -eq '200') { break }; Start-Sleep -Milliseconds 500 }
+$file = "$env:APPDATA\Squadron\running.txt"
+$script:token = ([IO.File]::ReadAllText($file) -split ' ')[1]
+$rules = @((Get-Acl $file).Access)
+Test-That ($rules.Count -eq 1 -and -not $rules[0].IsInherited) 'keeps its token to this person'
+Test-That (Send-Ask '/api/state').setup 'opens with the setup wizard'
+Test-That ((ConvertTo-Json (Send-Ask '/api/setup') -Depth 8) -match 'shop') 'finds the projects'
+$null = Send-Ask '/api/connect' @{}
+Test-That ([IO.File]::ReadAllText($note) -match 'Keep a checklist') 'sets up Claude Code'
+$null = Send-Ask '/api/setup' @{ groups = @(@{ name = 'Projects'; inside = @("$new\home\projects"); folders = @() }) }
+Test-That ((Send-Ask '/api/state').projects.name -contains 'blog') 'lists the projects'
+$key = (Send-Ask '/api/key').key
+Test-That ((Get-Code "$at/") -eq '403' -and (Get-Code "$at/?key=$key") -eq '200') 'opens its window with a key'
+Test-That ((Get-Code "$at/?key=$key") -eq '403') 'takes each key once'
+Test-That ((Get-Code "$at/api/state") -eq '403') 'refuses anyone without the token'
+Test-That ((Get-Code '-H', 'Host: example.com', "$at/") -eq '403') 'refuses other host names'
+$app = "$env:LOCALAPPDATA\Programs\Squadron\Squadron.exe"
+Test-That (Test-Path $app) 'installs itself'
+Start-Process $app -ArgumentList '--uninstall', '--quiet' -Wait
+foreach ($i in 1..30) { if (-not (Test-Path $app)) { break }; Start-Sleep -Milliseconds 500 }
+Test-That (-not (Test-Path $app) -and -not (Test-Path $file) -and [IO.File]::ReadAllText($note).Trim() -eq '# Mine') 'removes itself'
+'All good.'

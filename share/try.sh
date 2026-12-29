@@ -20,9 +20,9 @@ ask -d '{}' $at/api/connect > /dev/null && grep -q "Keep a checklist" "$HOME/.cl
 ask -d "{\"groups\":[{\"name\":\"Projects\",\"inside\":[\"$HOME/projects\"],\"folders\":[]}]}" $at/api/setup > /dev/null
 ask $at/api/state | grep -q '"name":"blog"' && echo "lists the projects"
 key=$(ask $at/api/key | cut -d'"' -f4)
-page() { curl -s -L -c "$HOME/jar" -b "$HOME/jar" "$1" | grep -c "const TOKEN" || true; }
-test "$(page $at/)" = 0 && test "$(page "$at/?key=$key")" = 1 && test "$(page $at/)" = 1 && echo "opens its window with a key"
-rm "$HOME/jar" && test "$(page "$at/?key=$key")" = 0 && echo "takes each key once"
+page() { curl -s "$1" | grep -c "const TOKEN" || true; }
+test "$(page $at/)" = 0 && test "$(page "$at/?key=$key")" = 1 && echo "opens its window with a key"
+test "$(page "$at/?key=$key")" = 0 && echo "takes each key once"
 test "$(curl -s -o /dev/null -w '%{http_code}' $at/api/state)" = 403 && echo "refuses anyone without the token"
 test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: example.com' $at/)" = 403 && echo "refuses other host names"
 if [ "$(uname)" = Linux ]; then

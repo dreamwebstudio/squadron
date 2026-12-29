@@ -39,16 +39,19 @@ const PAGE: &str = include_str!("page.html");
 /// The window checks in at least every 30 seconds, so this means it was closed.
 const CLOSED_AFTER: Duration = Duration::from_secs(180);
 const KEY_LASTS: Duration = Duration::from_secs(600);
-/// For anyone who comes without a key, such as an old window after a restart.
+/// For anyone who comes without a key. A window that is reloaded still knows the token, and gets a new key with it.
 const CLOSED: &str = r#"<!doctype html><html lang="en"><meta charset="utf-8"><title>Squadron</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#08090b;color:#aab1bb;font:16px/1.6 system-ui,sans-serif}h1{margin:0;color:#fff;font-size:24px}p{margin:8px 24px}</style>
-<h1>Open Squadron again</h1><p>This window belongs to an earlier start. Open Squadron the way you usually do.</p></html>"#;
+<main hidden><h1>Open Squadron again</h1><p>This window belongs to an earlier start. Open Squadron the way you usually do.</p></main>
+<script>(async () => {
+  const token = sessionStorage.getItem("squadron"), answer = token && await fetch("/api/key", { headers: { "X-Squadron": token } }).catch(() => null);
+  if (answer && answer.ok) return location.replace("/?key=" + (await answer.json()).key);
+  sessionStorage.removeItem("squadron"); document.querySelector("main").hidden = false;
+})();</script></html>"#;
 
 pub struct App {
     pub workspace: PathBuf,
     token: String,
-    /// Shown by the window to get the page again.
-    cookie: String,
     /// Unused keys for the window, and when they were made.
     keys: Mutex<Vec<(String, Instant)>>,
     pub last_seen: Mutex<Instant>,
@@ -127,9 +130,37 @@ fn leave_token(workspace: &Path, token: &str) {
     options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    if let Ok(mut file) = options.open(file) {
-        let _ = write!(file, "{} {token}", port());
+    // Nobody else can open the file while this is set.
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+    let Ok(mut out) = options.open(&file) else { return };
+    // Settings may be kept in a folder that others can open. *S-1-3-4 is what Windows calls the owner of a file.
+    #[cfg(windows)]
+    if !quiet(desktop::windows(r"System32\icacls.exe")).arg(&file).args(["/inheritance:r", "/grant:r", "*S-1-3-4:F"]).output().is_ok_and(|o| o.status.success()) {
+        return;
     }
+    let _ = write!(out, "{} {token}", port());
+}
+
+/// Linux lets everyone see how a program was started, and so the key in the browser's address. There the caller must
+/// also be the same person, which only Linux tells.
+#[cfg(target_os = "linux")]
+fn is_stranger(request: &Request) -> bool {
+    let Some(from) = request.remote_addr().map(|a| a.port()) else { return true };
+    let me = std::fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).unwrap_or(0);
+    let owner = ["/proc/net/tcp", "/proc/net/tcp6"].iter().find_map(|list| caller(&std::fs::read_to_string(list).ok()?, from, port()));
+    owner.is_some_and(|uid| uid != 0 && uid != me)
+}
+#[cfg(not(target_os = "linux"))]
+fn is_stranger(_: &Request) -> bool {
+    false
+}
+
+/// Who holds the connection between these two ports, from Linux's own list.
+#[cfg(any(target_os = "linux", test))]
+fn caller(list: &str, from: u16, to: u16) -> Option<u32> {
+    let port = |end: &str| u16::from_str_radix(end.rsplit(':').next()?, 16).ok();
+    list.lines().skip(1).map(|line| line.split_whitespace().collect::<Vec<_>>()).find(|w| w.len() > 7 && port(w[1]) == Some(from) && port(w[2]) == Some(to))?[7].parse().ok()
 }
 
 /// A command that never flashes a console window.
@@ -168,7 +199,6 @@ fn main() {
         glance: Mutex::default(),
         workspace,
         token: new_token(),
-        cookie: new_token(),
         keys: Mutex::default(),
         last_seen: Mutex::new(Instant::now()),
         docker: Mutex::default(),
@@ -267,15 +297,9 @@ fn handle(app: &App, mut request: Request) {
     }
     if method == Method::Get && path == "/" {
         // The page holds the token, so only the window that Squadron opened gets it.
-        let cookie = format!("squadron-{}={}", port(), app.cookie);
-        if !header(&request, "Cookie").is_some_and(|all| all.split(';').any(|c| c.trim() == cookie)) {
+        if is_stranger(&request) || !request.url().split_once("?key=").is_some_and(|(_, key)| use_key(app, key)) {
             let html = Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap();
-            let _ = if request.url().split_once("?key=").is_some_and(|(_, key)| use_key(app, key)) {
-                let cookie = format!("{cookie}; Path=/; HttpOnly; SameSite=Strict");
-                request.respond(Response::empty(303).with_header(Header::from_bytes("Set-Cookie", cookie).unwrap()).with_header(Header::from_bytes("Location", "/").unwrap()))
-            } else {
-                request.respond(Response::from_string(CLOSED).with_status_code(403).with_header(html))
-            };
+            let _ = request.respond(Response::from_string(CLOSED).with_status_code(403).with_header(html).with_header(Header::from_bytes("Cache-Control", "no-store").unwrap()));
             return;
         }
         let chosen = app.settings.lock().unwrap().to_string();
@@ -514,4 +538,14 @@ fn open(app: &App, input: &Value) -> Result<Value, String> {
     let project = projects::find(app, text(input, "path")?)?;
     desktop::open(Path::new(&project.path), text(input, "with")?)?;
     Ok(json!({ "message": "" }))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn knows_who_is_calling() {
+        let list = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   0: 0100007F:2007 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 5\n   1: 0100007F:2007 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 6\n   2: 0100007F:C350 0100007F:2007 01 00000000:00000000 00:00000000 00000000  1001        0 7\n";
+        assert_eq!(super::caller(list, 50000, 8199), Some(1001));
+        assert_eq!(super::caller(list, 50001, 8199), None);
+    }
 }
