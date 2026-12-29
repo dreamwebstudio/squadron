@@ -21,14 +21,18 @@ It is small, free and open source, and it runs on your own computer with no acco
 ## What you see
 
 - **Every agent.** What each Claude Code session and ChatGPT (Codex) chat is doing right now, with its helpers around it and the work they hand to each other.
-- **How far along they are.** A ring around each agent fills up as it ticks off its checklist. Squadron never guesses a percentage.
+- **How far along they are.** If an agent keeps a checklist, a ring around it fills up as it ticks things off. Squadron never guesses a percentage.
 - **When you are needed.** Amber means an agent waits for you. Red means something is wrong.
 - **Your computer.** Processor, memory, graphics card, drives, fans, and which app is using it all.
+- **Each agent's share.** How much processor and memory every agent uses, with the tests, builds and other programs it started.
+- **Room for more.** About how many more agents fit, and what runs out first. It counts with what your agents really used, and says nothing until it has measured enough.
 - **Your limits.** Choose when to be told: processor, memory, drives, graphics card heat, number of agents or containers, and AI usage that a tool reports. Limits only tell you. Nothing is ever stopped.
 - **Your projects.** All your project folders in one list, with who is at work in each. Press `Ctrl K` to jump to one.
 - **Anything else you connect.** Any script or AI tool can show up as an agent by [sending a small report](docs/GUIDE.md#connect-other-tools).
 
 Gemini, OpenCode and Aider show up while they run, with less detail.
+
+**It only watches.** Squadron reads files your agents write anyway, so watching does not slow them down, use tokens or change how they work.
 
 **What it does not do:** Squadron never starts, stops, prompts or steers an agent, and never answers one for you. There are a few shortcuts for your projects: open one in VS Code, a terminal or its folder, make a new one, and start or stop its Docker containers.
 
@@ -60,7 +64,7 @@ The Mac version is a beta: it is built and tested automatically on a Mac, but no
 
 ## The first time
 
-A short setup wizard opens. Pick a look, set up your agents, and tick the folders that hold your projects.
+A short setup wizard opens. Pick a look, choose whether agents should keep checklists, and tick the folders that hold your projects.
 
 ![The setup wizard, on the step where you pick one of six looks](docs/wizard.jpg)
 
@@ -102,7 +106,9 @@ flowchart LR
 
 **ChatGPT (Codex)** writes its chats to `~/.codex/sessions`, from its desktop app, VS Code or a terminal. They are followed the same way.
 
-**Progress** comes from the checklist an agent keeps with its own task tool (`TaskCreate`, `TodoWrite`, `update_plan`). Squadron counts what is ticked off. Without a checklist there is no percentage. The setup wizard can add a short note that asks your agents to keep one.
+**Progress** comes from the checklist an agent keeps with its own task tool (`TaskCreate`, `TodoWrite`, `update_plan`). Squadron counts what is ticked off. Without a checklist there is no percentage. 
+
+Many agents make a list by themselves. **Checklists** in Settings can also add [a short note](src/agents.md) that asks them to, and turns on Claude Code's list tool. This is the only part that asks something of an agent, so it is off until you choose it. In 103 Claude Code sessions on one PC, lists were about 0.5% of the text the agents wrote, and 1.4% of their replies did nothing but update a list. The note now asks them to avoid those replies.
 
 **Other tools** send a small JSON report to `/api/hook`. Gemini, OpenCode and Aider are recognized by their process, which shows that they run and what they use.
 

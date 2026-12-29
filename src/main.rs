@@ -17,6 +17,7 @@ mod hook;
 mod install;
 mod plan;
 mod projects;
+mod room;
 mod sensors;
 mod sessions;
 mod settings;
@@ -68,6 +69,7 @@ pub struct App {
     /// CPU over the last minute, and the last look at the PC, for tools that ask.
     load: Mutex<VecDeque<(Instant, f64)>>,
     glance: Mutex<Value>,
+    room: Mutex<room::Room>,
 }
 
 static USED: AtomicU16 = AtomicU16::new(PORT);
@@ -191,6 +193,7 @@ fn main() {
         reports: Mutex::default(),
         load: Mutex::default(),
         glance: Mutex::default(),
+        room: Mutex::new(room::Room::new(&workspace)),
         workspace,
         token: new_token(),
         keys: Mutex::default(),
@@ -403,7 +406,7 @@ fn team(app: &App) -> Value {
 }
 
 /// Checks the person's limits against what was just measured.
-fn check_limits(app: &App, pc: &Value, sensors: &Value, team: &Value, docker: &docker::Snapshot, usage: &[Value]) -> Vec<Value> {
+fn check_limits(app: &App, pc: &Value, sensors: &Value, team: &Value, docker: &docker::Snapshot, usage: &[Value]) -> (Vec<Value>, Value) {
     let number = |v: &Value| v.as_f64().unwrap_or(0.0);
     let cpu = {
         let mut load = app.load.lock().unwrap();
@@ -424,10 +427,45 @@ fn check_limits(app: &App, pc: &Value, sensors: &Value, team: &Value, docker: &d
         containers: docker.containers.iter().filter(|c| c.running).count(),
         usage: usage.iter().map(|u| (u["name"].as_str().unwrap_or("").to_string(), number(&u["used"]))).collect(),
     };
-    let passed = settings::passed(&app.settings.lock().unwrap(), &now);
-    *app.glance.lock().unwrap() = json!({ "pc": { "cpu": now.cpu.round(), "memory": now.memory.round(), "card_temp": now.card, "containers": now.containers, "agents": now.agents }, "usage": usage, "passed": passed });
-    passed
+    let settings = app.settings.lock().unwrap().clone();
+    let passed = settings::passed(&settings, &now);
+    let room = {
+        let mut room = app.room.lock().unwrap();
+        room.note(&at_work(pc, team));
+        // A limit that is off still leaves the PC a little air.
+        let limit = |name: &str, usual: f64| settings["limits"][name].as_f64().filter(|&n| n > 0.0).unwrap_or(usual);
+        room.answer(&room::Pc { cpu: now.cpu, cpu_limit: limit("cpu", 95.0), memory: now.memory, memory_limit: limit("memory", 90.0), memory_total_mb: number(&pc["memory_total"]) / 1048576.0 })
+    };
+    *app.glance.lock().unwrap() = json!({ "pc": { "cpu": now.cpu.round(), "memory": now.memory.round(), "card_temp": now.card, "containers": now.containers, "agents": now.agents }, "room": room["more"], "usage": usage, "passed": passed });
+    (passed, room)
 }
+
+/// What each agent at work uses, with everything it started. Its helpers run inside it, so they count together.
+fn at_work(pc: &Value, team: &Value) -> Vec<(String, f64, f64)> {
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let busy = |a: &Value| !["done", "you", "idle", "wait", "stuck"].contains(&a["k"].as_str().unwrap_or("done"));
+    let use_of = |a: &Value| (a["cpu"].as_f64().unwrap_or(0.0), a["memory_mb"].as_f64().unwrap_or(0.0));
+    let (programs, agents) = (list(&pc["agents"]), list(&team["agents"]));
+    let mut all = Vec::new();
+    for lead in agents.iter().filter(|a| a["lead"] == true) {
+        if !agents.iter().any(|a| a["sid"] == lead["sid"] && busy(a)) {
+            continue;
+        }
+        let pids = list(&lead["pids"]);
+        let (cpu, mb) = programs.iter().filter(|p| pids.contains(&p["id"])).map(use_of).fold((0.0, 0.0), |sum, one| (sum.0 + one.0, sum.1 + one.1));
+        if mb > 0.0 {
+            all.push((lead["sid"].to_string(), cpu, mb));
+        }
+    }
+    // The chats of ChatGPT share one program, so each counts for an equal part.
+    let chats = list(&team["reported"]).iter().filter(|a| a["lead"] == true && a["agent"] == "ChatGPT" && busy(a)).count();
+    let (cpu, mb) = use_of(&pc["chatgpt"]);
+    if chats > 0 && mb > 0.0 {
+        all.extend((0..chats).map(|i| (format!("chatgpt {i}"), cpu / chats as f64, mb / chats as f64)));
+    }
+    all
+}
+
 
 fn state(app: &App) -> Value {
     let docker = app.docker.lock().unwrap().clone();
@@ -442,7 +480,10 @@ fn state(app: &App) -> Value {
     };
     // Its chats are shown one by one. The programs behind them would only be there twice.
     if let Some(agents) = pc["agents"].as_array_mut().filter(|_| chatgpt) {
+        let theirs: Vec<Value> = agents.iter().filter(|a| a["kind"] == "Codex").cloned().collect();
         agents.retain(|a| a["kind"] != "Codex");
+        let sum = |key: &str| theirs.iter().filter_map(|a| a[key].as_f64()).sum::<f64>();
+        pc["chatgpt"] = json!({ "cpu": sum("cpu"), "memory_mb": sum("memory_mb") });
     }
     let claude = pc["agents"].as_array().into_iter().flatten().filter(|a| a["kind"] == "Claude");
     let pids = claude.filter_map(|a| a["id"].as_u64()).map(|id| id as u32).collect();
@@ -454,9 +495,9 @@ fn state(app: &App) -> Value {
     let team = team(app);
     let sensors = app.sensors.lock().unwrap().clone();
     let usage = app.reports.lock().unwrap().usage(hook::now_ms());
-    let passed = check_limits(app, &pc, &sensors, &team, &docker, &usage);
+    let (passed, room) = check_limits(app, &pc, &sensors, &team, &docker, &usage);
     let settings = app.settings.lock().unwrap().clone();
-    json!({ "settings": settings, "passed": passed, "usage": usage, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
+    json!({ "settings": settings, "passed": passed, "room": room, "usage": usage, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
         "roots": list.roots, "setup": setup::needed(&app.workspace), "by_hand": setup::by_hand(&app.workspace), "claude": claude || chatgpt })
 }
 

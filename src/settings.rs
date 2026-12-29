@@ -24,7 +24,7 @@ fn clean(new: &Value, old: &Value) -> Value {
             (name.to_string(), json!(set.min(most)))
         })
         .collect();
-    // Whether the "Set up your agents" window has been seen.
+    // Whether the window about checklists has been seen.
     let welcomed = [new, old].iter().any(|v| v["welcomed"] == true);
     json!({ "theme": theme, "limits": limits, "welcomed": welcomed })
 }

@@ -184,7 +184,7 @@ fn remove(app: &Path, quietly: bool) {
     system::links(app, true);
     connect::Homes::new().forget();
     if let Some(folder) = desktop::settings() {
-        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", crate::RUNNING] {
+        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", crate::room::FILE, crate::RUNNING] {
             let _ = std::fs::remove_file(folder.join(file));
         }
         // Stays if the person put something else in it.

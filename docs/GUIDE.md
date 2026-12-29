@@ -7,10 +7,10 @@ Squadron shows your agents, your projects and your computer. It does not manage 
 It opens the first time, and again whenever you choose **Setup wizard** in Settings.
 
 1. **Pick a look.** The whole window changes as you choose.
-2. **Set up your agents.** Copy the text and paste it into Claude Code, ChatGPT or another agent, which then sets itself up. If it asks to change its own files, say yes. **Set up without pasting** makes the same change after it shows which files and you say yes. You can skip this step.
+2. **Show progress too?** Choose **Just watch**, and nothing about your agents changes. For a percentage they have to keep a checklist, which costs them [a little extra](../README.md#how-it-follows-agents). If you want that, copy the text and paste it into Claude Code, ChatGPT or another agent, which then sets itself up. **Set up without pasting** makes the same change after it shows which files and you say yes.
 3. **Choose your project folders.** Tick the ones you want and name their groups. Every folder inside becomes a project. Folders that sound like copies or archives are listed but not ticked.
 
-Agents that were already open may need a new session before they show how far along they are.
+After you turn on checklists, agents that were already open may need a new session.
 
 ## Screens
 
@@ -18,8 +18,10 @@ Agents that were already open may need a new session before they show how far al
 - **Projects:** one table of every project, with those that need you or are running first. Choose a column heading to sort. Choosing a project slides its details in from the right.
 - **Agents:** each Claude session and ChatGPT chat with its helpers around it, what they are doing, and a line that lights up when they hand work over. Choosing an agent, or the hand-offs button, slides a panel in. The arrows, or the left and right keys, slide to the next project. The movement slows down when the CPU is busy or another app is in front, and stops when the window is hidden. Opening Squadron again closes the older window.
 - **Progress:** the ring around an agent fills up as it ticks off its checklist, with the percentage next to it. Choosing the agent shows the whole list: done, busy with, still to do. An agent without a list that gave work to helpers shows how many of them have finished. With neither, there is no percentage, because Squadron never guesses one. Other tools can send their steps with `/hook`.
-- **This PC:** the processor (one ray for each thread), memory (a ring of dots, the biggest app brightest) and graphics card, then CPU history, drives and fans, and a table of what is using the CPU, the memory and Docker. The bottom bar leaves out what the open screen already shows.
-- **Settings:** six themes (Graphite is the first one you see), the limits to be warned about, and **Set up my agents**. Limits only warn; nothing is ever stopped. CPU counts as the average of the last minute.
+- **This PC:** the processor (one ray for each thread), memory (a ring of dots, the biggest app brightest) and graphics card, then CPU history, drives and fans, and a table of what is using the CPU and the memory, with a list for agents and one for Docker. The bottom bar leaves out what the open screen already shows.
+- **An agent's share:** processor and memory of its session, with every program it started. Helpers run inside their session, so they count together with it. ChatGPT's chats share one program, so they have one number. Programs that start and end within a few seconds can be missed. Work inside Docker or WSL is not included, because Windows does not say who asked for it.
+- **Room for more:** the free processor and memory up to your limits in Settings (95% and 90% if they are off), divided by what an agent here uses in a heavy minute. Nine out of ten minutes at work were lighter. It starts after 15 minutes of agent work, and looks back over the last 24 hours of it. It is an estimate: a very large build can need more, and the limits of your AI plan are not counted.
+- **Settings:** six themes (Graphite is the first one you see), the limits to be warned about, and **Checklists**. Limits only warn; nothing is ever stopped. CPU counts as the average of the last minute.
 
 The slim menu holds the four screens, the projects you pin with the star, and Settings at the bottom. Stopping a project's containers asks once more.
 
@@ -36,6 +38,7 @@ Any AI, script or app on this PC can show up as an agent. Tell it: *Read http://
 ## What it reads and changes
 
 - **Agents:** it reads the session files that Claude Code keeps in `.claude` and ChatGPT (Codex) in `.codex`, both in your home folder. It never opens key files, and hides anything that looks like a password or key.
+- **Whose program it is:** Claude Code gives its process number (`CLAUDE_PID`) to everything it starts. Squadron looks for that one number in the environment of programs that started after the agent, and keeps nothing else from it.
 - **Changes for agents:** only after you choose **Set up without pasting** and confirm it. It adds [this note](../src/agents.md) to Claude Code's `CLAUDE.md` and ChatGPT's `AGENTS.md`, and turns on `CLAUDE_CODE_ENABLE_TODO_TOOLS` in Claude Code's `settings.json`.
 - **Projects:** it lists your folders and asks git and Docker about them. It never changes your files. **New project** makes a new folder.
 - **Fans and temperatures:** an NVIDIA card through `nvidia-smi`. Linux shares the other fans by itself. Windows does not, so there they appear only while [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) runs with its web server on (port 8085). A Mac does not share them.
@@ -52,6 +55,7 @@ Squadron uses the first of these that applies:
 - `groups.json`: the folders and their groups. The Folders screen writes it and keeps the last version as `groups.previous.json`.
 - `choices.json`: projects you moved to another group, and the ports given to new projects.
 - `settings.json`: the theme and limits from the Settings screen, and whether the setup has been seen.
+- `measured.json`: the processor and memory of agents at work, as plain numbers for each minute. Names and projects are not in it.
 
 **Settings made by hand:** a folder with a `projects.json` or a `dev.ps1`, such as `C:\work`, works too. `projects.json` lists the Docker projects, `dev.ps1` starts and stops them and makes new projects, and you edit `groups.json` yourself. The Folders button is hidden, so nothing there is overwritten.
 
@@ -69,6 +73,6 @@ Without a `projects.json`, a project gets Docker buttons when its folder has a c
 
 - **Windows:** open Settings, then Apps, and uninstall Squadron.
 - **Linux:** run `squadron --uninstall`.
-- **Mac:** move Squadron to the Trash. Its settings are in `~/Library/Application Support/Squadron`. If you set up your agents, take out the part between `<!-- Squadron -->` and `<!-- /Squadron -->` in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
+- **Mac:** move Squadron to the Trash. Its settings are in `~/Library/Application Support/Squadron`. If you turned on checklists, take out the part between `<!-- Squadron -->` and `<!-- /Squadron -->` in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
 
-On Windows and Linux this also removes the settings and the notes for your agents. Claude Code's checklist stays on, which does no harm.
+On Windows and Linux this also removes the settings and the notes for your agents. Claude Code's list tool stays on. To turn it off, take `CLAUDE_CODE_ENABLE_TODO_TOOLS` out of `~/.claude/settings.json`.

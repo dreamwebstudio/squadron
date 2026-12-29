@@ -79,7 +79,7 @@ th { top: -18px !important; } .page { container: deck2 / inline-size; height: 10
 
 
 .bridge:not(.slim) #status .dup { display: none; } .bridge:not(.slim) #status .dup + button:not(.dup) { border-left: 0; } .bridge.slim .hud, .slim .hud { display: none; }
-#hub { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; } #hub button { display: grid; place-items: center; align-content: center; width: min(33vh, 20cqw); aspect-ratio: 1; border-radius: 50%; text-align: center; pointer-events: auto; } #hub b { font-size: clamp(48px, 9.5vh, 92px); font-weight: 620; font-stretch: 112%; line-height: .92; letter-spacing: -.04em; } #hub span { font-size: 14.5px; color: color-mix(in srgb, var(--soft) 55%, var(--ink)); } #hub em { margin-top: 5px; font-style: normal; font-size: 15px; font-weight: 640; color: var(--ink); } #hub em.you::before { content: ""; flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 1px; rotate: 45deg; background: var(--warn); margin: 0 9px 2px 0; } #hub em.stuck { color: var(--bad); }
+#hub { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; } #hub button { display: grid; place-items: center; align-content: center; width: min(33vh, 20cqw); aspect-ratio: 1; border-radius: 50%; text-align: center; pointer-events: auto; } #hub b { font-size: clamp(48px, 9.5vh, 92px); font-weight: 620; font-stretch: 112%; line-height: .92; letter-spacing: -.04em; } #hub span { font-size: 14.5px; color: color-mix(in srgb, var(--soft) 55%, var(--ink)); } #hub em { margin-top: 5px; font-style: normal; font-size: 15px; font-weight: 640; color: var(--ink); } #hub em.you::before { content: ""; flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 1px; rotate: 45deg; background: var(--warn); margin: 0 9px 2px 0; } #hub em.stuck { color: var(--bad); } #hub small { margin-top: 5px; font-size: 13px; color: var(--soft); }
 .world { will-change: transform; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; } .world.on { z-index: 4; } .globe { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; } .globe svg { width: 22px; height: 22px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .globe svg.i { width: 14px; height: 14px; }
 .tag { position: absolute; right: 42px; top: 0; translate: 0 -50%; width: var(--names); text-align: right; pointer-events: none; } .world.right .tag { right: auto; left: 42px; text-align: left; } .tag b { display: block; font-size: 16px; font-weight: 620; font-stretch: 104%; line-height: 1.25; } .tag span, .tag small { display: block; font-size: 13.5px; line-height: 1.35; color: var(--lit); } .tag small { font-size: 13px; color: var(--soft); } .world.work .tag span { color: var(--go); } .world.you .tag span { color: var(--warn); } .world.stuck .tag span { color: var(--bad); } .world.on .tag b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--a); }
 .card { position: absolute; left: calc(-40px - var(--names)); top: 46px; width: 290px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: linear-gradient(rgba(var(--side), .16), rgba(var(--side), .16)), rgba(var(--ground), .93); opacity: 0; visibility: hidden; translate: 0 -8px; transition: opacity .1s, translate .12s cubic-bezier(.2, .8, .2, 1), visibility .1s; } .world.right .card { left: auto; right: calc(-40px - var(--names)); } .world.on .card { opacity: 1; visibility: visible; translate: none; } .world.up .card { top: auto; bottom: 46px; translate: 0 8px; } .world.up.on .card { translate: none; }
@@ -143,7 +143,7 @@ td .quick { display: flex; align-items: center; justify-content: flex-end; gap: 
 
 .dish { position: relative; flex: none; display: grid; place-items: center; width: var(--size, 112px); height: var(--size, 112px); } .dish > * { grid-area: 1 / 1; } .dish .jarvis { width: 100%; height: 100%; fill: none; } .dish b { display: flex; align-items: baseline; font-size: 21px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); } .dish b i { font-style: normal; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--soft); } .disks { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 14px 8px; } .disk { display: grid; justify-items: center; min-width: 0; text-align: center; --size: 104px; } .disk > b { max-width: 100%; margin-top: 8px; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } .disk > span:last-child { font-size: 13px; color: var(--soft); }
 #fans { display: grid; gap: 14px; } .fan { display: flex; align-items: center; gap: 12px; } .fan { --size: 92px; gap: 16px; } .fan .wheel { width: 44px; height: 44px; } .blades { transform-origin: 0 0; } .fan:not(.off) .wheel { animation: spin var(--t) linear infinite; animation-delay: var(--d); } .fan.off .wheel .blades { opacity: .45; } .fan b { display: block; font-size: 16px; font-weight: 600; line-height: 1.25; } .fan span, #fans p { font-size: 13px; color: var(--soft); }
-#pclist .foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border-top: 1px solid var(--hair); }
+#pclist .foot { position: sticky; bottom: 0; background: color-mix(in srgb, var(--glass) 93%, rgb(var(--glow))); font-size: 13px; line-height: 1.35; color: var(--soft); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; border-top: 1px solid var(--hair); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Settings */
@@ -286,7 +286,7 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 /* ---- Window sizes. Narrow: the menu moves to the bottom and words become icons. Short: details go before anything gets cut off. */
 .tabwrap.more-r, #dock.more-r { mask-image: linear-gradient(to left, transparent, #000 36px); } .tabwrap.more-l, #dock.more-l { mask-image: linear-gradient(to right, transparent, #000 36px); } .tabwrap.more-l.more-r, #dock.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 36px calc(100% - 36px), transparent); }
 .tabline .tabwrap { min-width: 0; } .area h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#hub button { width: var(--core); translate: 0 var(--down, 0); } #hub b { font-size: clamp(30px, calc(var(--core) * .3), 104px); } .wee #hub :is(span, em) { display: none; }
+#hub button { width: var(--core); translate: 0 var(--down, 0); } #hub b { font-size: clamp(30px, calc(var(--core) * .3), 104px); } .wee #hub :is(span, em, small) { display: none; }
 .tight .tag small, .tighter .tag span { display: none; }
 .stack .hud { width: 38%; top: 10px; } .stack .hud > span { font-size: 13px; } .stack .hud b { font-size: 28px; } .stack .hud b i { font-size: 15px; } .stack .hud small { display: none; } .stack .hud.tl { left: 14px; } .stack .hud.tr { right: 14px; } .stack .card { width: min(290px, calc(100vw - 32px)); } .stack .tag b { font-size: 15px; } .stack .tag :is(span, small) { font-size: 12.5px; }
 @media (max-height: 600px) { .hud { width: 130px; } .hud > span { font-size: 13px; } .hud b { font-size: 26px; } .hud b i { font-size: 15px; } }
@@ -321,7 +321,7 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
 @media (min-width: 641px) and (max-width: 760px) { body { grid-template-columns: 70px minmax(0, 1fr); } #screens, #foot { padding-inline: 5px; } .board :is(#screens, #foot) button { font-size: 11.5px; } }
 /* An agent's checklist: one thin piece for each step, and the share that is finished */
 .steps { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); } .steps i { display: flex; flex: 0 1 96px; gap: 2px; min-width: 0; } .steps u { flex: 1 1 0; min-width: 1px; height: 3px; border-radius: 2px; background: rgba(var(--tint), .2); transition: background .25s; } .steps .done { background: var(--fin); } .steps .now { background: var(--go); }
-#core .far { font-size: 12.5px; line-height: 1.2; color: var(--soft); } .far b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; } .node .far { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--soft); } #core:has(.far:not([hidden])) .kind { display: none; } #core.small .far { font-size: 0; } #core.small .far b { font-size: 13px; }
+#core .far { font-size: 12.5px; line-height: 1.2; color: var(--soft); } .far b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; } .node .far { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--soft); } #core:has(.far:not([hidden])) .kind { display: none; } #core .use { font-size: 12px; line-height: 1.2; color: var(--soft); font-variant-numeric: tabular-nums; } #core.small .use { display: none; } #core.small .far { font-size: 0; } #core.small .far b { font-size: 13px; }
 .world .tag .far b { display: inline; font-size: inherit; text-decoration: none; } .mate .steps, .crew .steps { display: flex; margin-top: 5px; color: var(--ink); font-size: 12px; } .mate .steps i, .crew .steps i { flex: 1 1 0; }
 #agents #card .list { padding: 0 20px 14px; } #agents #card .list h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0 8px; } #agents #card .list h3 b { font-size: 26px; font-weight: 620; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } #agents #card .list h3 span { font-size: 13px; font-weight: 500; color: var(--soft); } #agents #card .list .steps i { flex: 1; } #agents #card .list .steps b { display: none; } #agents #card .list > p { margin-top: 10px; font-size: 13px; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
 #agents #card .list { border-top: 1px solid var(--line); } #agents #card .list h3 { border: 0; } #agents #card .list ol { list-style: none; padding: 0; margin-top: 8px; } #agents #card .list li { position: relative; padding: 6px 0 6px 24px; font-size: 13.5px; line-height: 1.35; color: color-mix(in srgb, var(--soft) 55%, var(--ink)); overflow-wrap: anywhere; } #agents #card .list li svg { position: absolute; left: 0; top: 7px; width: 15px; height: 15px; fill: none; stroke: rgba(var(--tint), .45); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } #agents #card .list .done { color: var(--soft); } #agents #card .list .done svg { stroke: var(--fin); } #agents #card .list .now { color: var(--ink); font-weight: 600; } #agents #card .list .now svg { stroke: var(--go); } #agents #card .list .now circle + circle { fill: var(--go); stroke: none; }
@@ -395,7 +395,7 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
     <div id="main">
       <div id="stage">
         <canvas id="holo" aria-hidden="true"></canvas>
-        <button id="core" type="button" hidden><span class="kind"></span><span class="nm"></span><span class="act"></span><span class="far" hidden></span></button>
+        <button id="core" type="button" hidden><span class="kind"></span><span class="nm"></span><span class="act"></span><span class="far" hidden></span><span class="use" hidden></span></button>
         <ul id="nodes" aria-label="Agents"></ul>
         <div id="chips" aria-hidden="true"></div>
         <section id="past" hidden><h2>Finished lately</h2><ul></ul></section>
@@ -431,13 +431,14 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
 </dialog>
 <dialog id="connect" aria-labelledby="connect-title">
   <div id="connect-main">
-    <h2 id="connect-title">Set up your agents</h2>
-    <p>Copy the text and paste it into Claude Code, ChatGPT or any other agent. It does the rest.</p>
-    <button type="button" class="b main" id="connect-copy"></button>
+    <h2 id="connect-title">Show progress too?</h2>
+    <p>Squadron already sees your agents. It only watches, and that costs them nothing.</p>
+    <p>For a percentage, an agent has to keep a checklist. That is a little extra work for it, about 1% where we measured it, so it is up to you. If you want it, copy the text and paste it into your agent.</p>
+    <button type="button" class="b" id="connect-copy"></button>
     <ul id="connect-tools"></ul>
     <p id="connect-note" role="status"></p>
     <details><summary>See the text</summary><pre class="code" id="connect-text" tabindex="0" aria-label="Text for your agents"></pre></details>
-    <div class="acts"><button type="button" class="plain" id="connect-auto">Set up without pasting</button><button type="button" class="b" id="connect-later">Later</button></div>
+    <div class="acts"><button type="button" class="plain" id="connect-auto">Set up without pasting</button><button type="button" class="b main" id="connect-later">Just watch</button></div>
   </div>
   <div id="connect-sure" hidden>
     <h2>Let Squadron change these files?</h2>
@@ -638,6 +639,10 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const gb = mb => mb >= 1048576 ? (mb / 1048576).toFixed(1) + " TB" : mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
 const bytes = b => gb(b / 1048576);
 const percent = n => (n >= 10 ? Math.round(n) : n.toFixed(1)) + "%";
+// How many more agents fit, from what the agents here really used. Nothing is said before enough is measured.
+const roomFor = () => { const r = data?.room; if (!r?.ready) return ""; const n = r.more >= 30 ? 30 : r.more >= 10 ? Math.floor(r.more / 5) * 5 : r.more; return n < 1 ? "No room for more" : n === 30 ? "Room for 30 or more" : `Room for about ${n} more`; };
+const RUNS_OUT = { cpu: "The processor", memory: "Memory" };
+const uses = a => `${a.cpu < .05 ? "0%" : percent(a.cpu)} CPU, ${gb(a.memory_mb)}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const sum = (list, key) => list.reduce((total, x) => total + x[key], 0);
 const base = path => path.split(/[\\/]/).filter(Boolean).pop() || "";
@@ -941,6 +946,14 @@ function pcTable(tab) {
     return list.length ? table([["App"], ["Processes", "c-small"], ["CPU", "c-bar"]], list.sort((a, b) => b.cpu - a.cpu).map(x => [name(x), x.count, bar(percent(x.cpu), x.cpu)])) : `<p class="empty">Almost nothing is using the CPU.</p>`;
   }
   if (tab === "Memory") return table([["App"], ["Processes", "c-small"], ["Memory", "c-bar"]], pc.by_memory.map(x => [name(x), x.count, bar(gb(x.memory_mb), 100 * x.memory_mb * 1048576 / pc.memory_total)]));
+  if (tab === "Agents") {
+    const list = crew.filter(a => a.lead && a.cpu !== undefined), shared = pc.chatgpt?.memory_mb && { name: "All ChatGPT chats", project: "", ...pc.chatgpt }, r = data.room;
+    if (shared) list.push(shared);
+    list.sort((a, b) => b.cpu - a.cpu >= .5 || a.cpu - b.cpu >= .5 ? b.cpu - a.cpu : b.memory_mb - a.memory_mb); const most = Math.max(1, ...list.map(a => a.memory_mb));
+    const free = r?.ready ? `${roomFor()}. ${RUNS_OUT[r.first]} runs out first. In a heavy minute an agent here uses ${percent(r.cpu)} CPU and ${gb(r.memory_mb)}.` : r ? `Room for more agents shows after ${r.enough} minutes of agent work. Measured so far: ${r.minutes}.` : "";
+    return (list.length ? table([["Agent"], ["Project", "c-status"], ["CPU", "c-small"], ["Memory", "c-status"]], list.map(a => [a.id ? `<button class="cut" data-act="agent" data-value="${esc(a.id)}" data-key="u:${esc(a.id)}">${esc(a.name)}</button>` : a.name, esc(a.project || ""), a.cpu < .05 ? "0%" : percent(a.cpu), bar(gb(a.memory_mb), 100 * a.memory_mb / most)])) : `<p class="empty">No agent is open.</p>`)
+      + (free ? `<div class="foot"><span>${free}</span></div>` : "");
+  }
   if (docker.status !== "on") return `<p class="empty">${docker.status === "checking" ? "Checking Docker…" : "Docker is off, so it isn't using anything."}</p>`;
   const on = docker.containers.filter(c => c.running).sort((a, b) => b.memory_mb - a.memory_mb), most = Math.max(1, ...on.map(c => c.memory_mb)), owner = c => data.projects.find(p => p.docker && p.docker === c.project)?.name;
   return (on.length ? table([["Container"], ["Project", "c-status"], ["CPU", "c-small"], ["Memory", "c-status"]], on.map(c => [esc(c.name), esc(owner(c) || "Not in your projects"), percent(c.cpu / pc.threads), bar(gb(c.memory_mb), 100 * c.memory_mb / most)])) : `<p class="empty">Docker is on with nothing running.</p>`)
@@ -956,7 +969,7 @@ function computer() {
   if (card) reading("card", "moon", card.use || 0, 0, [["Model", esc(card.name)], card.temp !== null && ["Temperature", `${Math.round(card.temp)}°C`], card.watts !== null && ["Power", `${Math.round(card.watts)} W`], card.memory_total_mb && ["Memory", `${(card.memory_mb / 1024).toFixed(1)} of ${Math.round(card.memory_total_mb / 1024)} GB`]]);
   draw("pc-trace", trace()); draw("pc-drives", drives()); draw("pc-fans", cooling());
   const docker = data.docker.status !== "missing"; if (!docker && ui.pcTab === "Docker") ui.pcTab = "CPU";
-  tabs("pctabs", ["CPU", "Memory", ...(docker ? ["Docker"] : [])], ui.pcTab, "pctab");
+  tabs("pctabs", ["CPU", "Memory", "Agents", ...(docker ? ["Docker"] : [])], ui.pcTab, "pctab");
   draw("pclist", pcTable(ui.pcTab));
 }
 $("computer").addEventListener("pointermove", event => {
@@ -1049,12 +1062,12 @@ function dock(order) {
 }
 function marks() {
   const c = $('#core'); c.hidden = !lead;
-  if (lead) { set(c.children[0], 'Main session'); set(c.children[1], lead.name); set(c.children[2], act(lead)); strip(c.children[3], lead.plan); c.style.setProperty('--k', Draw.say(lead.k)); c.setAttribute('aria-label', `Main session: ${lead.name}. ${act(lead)}${lead.plan ? `. ${lead.plan.percent}% done` : ''}`); c.classList.toggle('dim', !!only && lead.k !== only); }
+  if (lead) { set(c.children[0], 'Main session'); set(c.children[1], lead.name); set(c.children[2], act(lead)); strip(c.children[3], lead.plan); c.children[4].hidden = lead.cpu === undefined; if (lead.cpu !== undefined) set(c.children[4], uses(lead)); c.style.setProperty('--k', Draw.say(lead.k)); c.setAttribute('aria-label', `Main session: ${lead.name}. ${act(lead)}${lead.plan ? `. ${lead.plan.percent}% done` : ''}`); c.classList.toggle('dim', !!only && lead.k !== only); }
   const box = $('#nodes');
   team.forEach((a, i) => {
     let n = nodes.get(a.id);
     if (!n) { const li = el('li'), b = btn('', () => choose(pick === a.id ? '' : a.id), 'node'), spot = el('span', 'spot'), txt = el('span', 'txt'), nm = el('span', 'nm'), ac = el('span', 'act'), tm = el('span', 'tm'), st = el('span', 'far'); txt.append(nm, ac, tm, st); b.append(spot, txt); li.append(b); nodes.set(a.id, n = { li, b, spot, nm, ac, tm, st, born: performance.now() }); }
-    n.a = a; set(n.nm, a.name); const t = act(a); set(n.ac, t); strip(n.st, a.plan); n.tm.hidden = !!a.plan; n.b.title = `${a.name}\n${t}${a.plan ? `\n${a.plan.done} of ${a.plan.total} ${a.plan.unit} done` : ''}`; n.b.style.setProperty('--k', Draw.say(a.k));
+    n.a = a; set(n.nm, a.name); const t = act(a); set(n.ac, t); strip(n.st, a.plan); n.tm.hidden = !!a.plan; n.b.title = `${a.name}\n${t}${a.cpu === undefined ? '' : `\nUses ${uses(a)}`}${a.plan ? `\n${a.plan.done} of ${a.plan.total} ${a.plan.unit} done` : ''}`; n.b.style.setProperty('--k', Draw.say(a.k));
     n.b.classList.toggle('sel', pick === a.id); n.b.classList.toggle('dim', !!only && a.k !== only); n.b.setAttribute('aria-label', `${a.lead ? 'Session' : 'Agent'} ${a.name}. ${STATES.find(s => s[0] === a.k)[1]}. ${t}${a.plan ? `. ${a.plan.percent}% done` : ''}`);
     if (box.children[i] !== n.li) box.insertBefore(n.li, box.children[i] || null);
   });
@@ -1168,7 +1181,7 @@ function sums() {
   const f = [...box.children].find(b => b.dataset.k === had); if (f) f.focus();
 }
 function times() {
-  for (const n of nodes.values()) { const a = n.a; set(n.tm, a.k === 'stuck' ? 'Quiet for ' + span(a.last) : a.k === 'you' ? 'For ' + span(a.since) : a.k === 'idle' ? 'Quiet for ' + span(a.since) : a.lead ? (a.asked ? 'Session, asked ' + ago(a.asked) : 'Open for ' + span(a.start)) : 'Started ' + ago(a.start)); }
+  for (const n of nodes.values()) { const a = n.a; set(n.tm, a.k === 'stuck' ? 'Quiet for ' + span(a.last) : a.k === 'you' ? 'For ' + span(a.since) : a.k === 'idle' ? 'Quiet for ' + span(a.since) : a.lead && busy(a) && a.cpu !== undefined ? uses(a) : a.lead ? (a.asked ? 'Session, asked ' + ago(a.asked) : 'Open for ' + span(a.start)) : 'Started ' + ago(a.start)); }
   for (const t of document.querySelectorAll('[data-ago]')) set(t, ago(+t.dataset.ago));
 }
 setInterval(() => { if (on && !document.hidden) { times(); card(); } }, 5000);
@@ -1205,7 +1218,7 @@ function card() {
   const focus = box.contains(document.activeElement), head = el('header'), shut = btn('', close, 'tool'), dl = el('dl'), row = (t, v) => { if (!v) return; const dd = el('dd'); dd.append(v); const pair = el('div'); pair.append(el('dt', '', t), dd); dl.append(pair); }, home = a.project && data.projects.find(p => p.name === a.project);
   shut.setAttribute('aria-label', 'Close'); shut.innerHTML = icon('close'); head.append(el('h2', '', a.name), shut); const state = el('p', 'state', tool(a)); box.style.setProperty('--k', Draw.say(a.k));
   row('Folder', a.file && a.dir); if (!a.file) row('Last file', a.last_file); if (a.k !== 'done') row('This step', span(a.since)); else row('Ended', ago(a.since)); row(a.lead ? 'Open for' : 'Started', a.lead ? span(a.start) : ago(a.start)); if (a.lead && a.asked) row('Last asked', ago(a.asked));
-  row('Works for', boss && btn(boss.name, () => choose(boss.id))); if (kids.length) row('Agents', `${kids.filter(busy).length} at work, ${count(kids, 'done')} done`); row('Runs in', a.app); if (a.cpu !== undefined) row('Uses', `${percent(a.cpu)} CPU, ${gb(a.memory_mb)}`);
+  row('Works for', boss && btn(boss.name, () => choose(boss.id))); if (kids.length) row('Agents', `${kids.filter(busy).length} at work, ${count(kids, 'done')} done`); row('Runs in', a.app); if (a.cpu !== undefined) row('Uses', uses(a) + (kids.length ? ' with its agents' : '')); else if (a.agent === 'ChatGPT' && data.pc.chatgpt?.memory_mb) row('Uses', uses(data.pc.chatgpt) + ' for all ChatGPT chats');
   const parts = [head, state]; if (a.why) parts.push(el('p', 'why', a.why)); if (a.plan) parts.push(checklist(a.plan)); parts.push(dl); if (home) parts.push(btn('Open project', () => { show('Projects'); openProject(home.path); }, 'b')); if (recent.length) { const ol = el('ol'); ol.id = 'feed-one'; ol.append(...recent.map(entry)); parts.push(el('h3', '', 'Latest hand-offs'), ol); }
   box.replaceChildren(...parts); box.hidden = false; $('#log').hidden = true; if (focus) shut.focus({ preventScroll: true });
 }
@@ -1567,7 +1580,7 @@ function overview(working, need, stuck) {
 
   const call = stuck ? "stuck" : need ? "you" : working ? "work" : "";
   Bridge.take(live.map(x => x.w), crew.filter(a => a.k !== "done").map(a => a.k), stuck ? "stuck" : working ? "edit" : "idle", { cpu: pc.cpu, memory });
-  draw("hub", `<button data-act="${call ? "look" : "screen"}" data-value="${call || "Agents"}" data-key="hub"><b class="num">${working}</b><span>${working === 1 ? "agent" : "agents"} at work</span>${stuck || need ? `<em class="${stuck ? "stuck" : "you"}">${stuck ? `${stuck} may be stuck` : `${need} need${need === 1 ? "s" : ""} you`}</em>` : ""}</button>`);
+  draw("hub", `<button data-act="${call ? "look" : "screen"}" data-value="${call || "Agents"}" data-key="hub"><b class="num">${working}</b><span>${working === 1 ? "agent" : "agents"} at work</span>${stuck || need ? `<em class="${stuck ? "stuck" : "you"}">${stuck ? `${stuck} may be stuck` : `${need} need${need === 1 ? "s" : ""} you`}</em>` : ""}${roomFor() ? `<small title="${RUNS_OUT[data.room.first]} runs out first">${roomFor()}</small>` : ""}</button>`);
   const hud = (id, name, about, note, value) => {
     const box = $("hud-" + id); if (!box.firstChild) box.innerHTML = `<span></span><b class="num"><span id="n-${id}"></span><i>%</i></b><small></small><small></small>`;
     const [a, b] = box.querySelectorAll("small"), say = (el, v) => { if (el.innerHTML !== v) el.innerHTML = v; }, mark = past(value, id) ? `<i class="limit-mark"></i>` : "";
@@ -1709,17 +1722,17 @@ const Folders = (() => {
 })();
 function openFolders() { ui.open = null; Folders.open(); show("Folders"); }
 
-// ---- Set up your agents: opens by itself the first time, and from Settings later on
+// ---- Checklists for agents, which are optional: opens by itself the first time, and from Settings later on
 const Connect = (() => {
   const box = $("connect"), home = [...box.children]; let timer = 0, back = 0, asked = false, text = "", lent = null, state = [];
   const visible = () => box.open || lent;
   function paint({ tools, text: fresh }) {
     if (text !== fresh) $("connect-text").textContent = text = fresh;
     const here = tools.filter(t => t.here), left = here.filter(t => !t.ready), all = here.length > 0 && !left.length; state = here; lent?.(all);
-    draw("connect-tools", here.map(t => `<li class="${t.ready ? "ready" : ""}">${esc(t.name)}<span>${t.ready ? "Set up" : "Not set up yet"}</span></li>`).join(""));
+    draw("connect-tools", here.map(t => `<li class="${t.ready ? "ready" : ""}">${esc(t.name)}<span>${t.ready ? "Keeps a checklist" : "Only watched"}</span></li>`).join(""));
     draw("connect-files", left.flatMap(t => t.files).map(f => `<li>${esc(f)}</li>`).join(""));
     $("connect-note").textContent = all ? "All set. Open agents may need a new session to notice." : "";
-    $("connect-auto").style.visibility = left.length ? "" : "hidden"; $("connect-later").textContent = all ? "Done" : "Later";
+    $("connect-auto").style.visibility = left.length ? "" : "hidden"; $("connect-later").textContent = all ? "Done" : "Just watch";
   }
   // Looks every two seconds, so an agent that has set itself up is ticked off here
   async function look() {
@@ -1727,7 +1740,7 @@ const Connect = (() => {
     try { paint(await call("/api/connect")); } catch {}
     timer = setTimeout(look, 2000);
   }
-  function sure(on) { $("connect-main").hidden = on; $("connect-sure").hidden = !on; $("connect-error").textContent = ""; $(on ? "connect-back" : "connect-copy").focus(); }
+  function sure(on) { $("connect-main").hidden = on; $("connect-sure").hidden = !on; $("connect-error").textContent = ""; $(on ? "connect-back" : "connect-later").focus(); }
   const label = done => { $("connect-copy").innerHTML = done ? `${icon("check")}Copied. Now paste it` : `${icon("copy")}Copy the text`; };
   async function open() {
     try { paint(await call("/api/connect")); } catch (error) { return toast(error.message, true); }
@@ -1774,7 +1787,7 @@ const Settings = (() => {
     box.innerHTML = `<section class="area full"><header><h3>Theme</h3><button class="b" data-do="wizard">Setup wizard</button></header>${looks()}</section>
       <section class="area"><header><h3>Limits</h3></header><div class="rows"><div class="limit top"><span>Warn me about</span><span>Now</span><span>Limit</span><span></span><span>On</span></div>${ROWS.map(([key, name, note, unit, low, high, usual]) => { const v = set.limits[key], at = v || usual; return `<div class="limit ${v ? "" : "off"}" data-row="${key}"><label for="lim-${key}"><svg class="tell" viewBox="-20 -20 40 40" fill="none" aria-hidden="true"><circle r="18" stroke="${tone("glow", .3)}" stroke-width="1.3" pathLength="36" stroke-dasharray=".3 .7"/><g transform="rotate(-90)" stroke-width="3.4"><circle r="12.5" stroke="${tone("tint", .16)}"/><circle class="lit" r="12.5" pathLength="100"/></g></svg><span>${name}<small>${note}</small></span></label><span class="now num"></span><input type="range" id="lim-${key}" min="${low}" max="${Math.max(high, at)}" value="${at}" style="--at:${100 * (at - low) / (Math.max(high, at) - low)}%" ${v ? "" : "disabled"}><output class="num">${v ? show(v, unit) : "Off"}</output><input type="checkbox" class="switch" id="on-${key}" aria-label="Warn me about ${name}" ${v ? "checked" : ""}></div>`; }).join("")}</div></section>
       <div class="stack"><section class="area"><header><h3>AI usage</h3></header><div id="set-usage"></div></section>
-      <section class="area"><header><h3>Your agents</h3></header><div><p>Set them up once to see how far along they are. It works for Claude Code, ChatGPT and any other AI tool on this PC.</p><div class="acts"><button class="b main" data-do="connect">${icon("Agents")}Set up my agents</button><button class="b" data-do="test">${icon("send")}Show a test agent</button></div></div></section>
+      <section class="area"><header><h3>Your agents</h3></header><div><p>Squadron only watches them, and never changes how they work. A percentage needs a checklist, which costs an agent a little extra. That is up to you.</p><div class="acts"><button class="b main" data-do="connect">${icon("Agents")}Checklists</button><button class="b" data-do="test">${icon("send")}Show a test agent</button></div></div></section>
       ${data.by_hand ? "" : `<section class="area"><header><h3>Projects</h3></header><div><p>Choose which folders hold them.</p><div class="acts"><button class="b" data-act="folders">${icon("folder")}Folders</button></div></div></section>`}</div>`;
     seen = ""; now(); if (kept && box.querySelector("#" + CSS.escape(kept))) $(kept).focus({ preventScroll: true });
   }
@@ -1809,16 +1822,16 @@ const Wizard = (() => {
       call("/api/connect").then(({ tools }) => { const b = el.querySelector("#wiz-found b"), here = tools.filter(t => t.here); if (b) b.textContent = here.length ? names(here) : "None yet. They show up once you use one"; }).catch(() => {});
     } },
     look: { title: "Pick a look", open(el) { el.insertAdjacentHTML("beforeend", `<p>You can change it any time in Settings.</p>${Settings.looks()}`); } },
-    agents: { title: "Set up your agents", open(el) {
-      el.id = "wiz-agents"; el.replaceChildren(); word("Skip for now"); Connect.lend(el, all => word(all ? "Next" : "Skip for now"));
+    agents: { title: "Show progress too?", open(el) {
+      el.id = "wiz-agents"; el.replaceChildren(); word("Just watch"); Connect.lend(el, all => word(all ? "Next" : "Just watch"));
     }, close: () => Connect.restore() },
     projects: { title: "Where are your projects?", open(el) { el.append($("folders")); Folders.open((text, wait) => word(data.setup ? text : "Save and go on", wait)); }, close: () => $("setup").append($("folders")), leave: () => Folders.save() },
     done: { title: "You're ready", next: "Open Squadron", open(el) {
       const here = Connect.agents(), ready = here.filter(t => t.ready), left = here.filter(t => !t.ready), groups = new Set(data.projects.map(p => p.group)).size;
-      el.insertAdjacentHTML("beforeend", `<p>Press ${SYSTEM === "mac" ? "⌘" : "Ctrl"} K at any time to find a project or run something.</p><ul class="facts">${fact("Settings", "Look", THEMES[set.theme].name)}${fact("Agents", "Agents", !here.length ? "None yet. They show up once you use one" : left.length ? `${ready.length ? `${names(ready)} ready. ` : ""}${names(left)} can be set up later in Settings` : `${names(ready)} ready`)}${fact("Projects", "Projects", data.projects.length ? `${plural(data.projects.length, "project")} in ${plural(groups, "group")}` : "None yet. Add folders in Settings")}</ul>`);
+      el.insertAdjacentHTML("beforeend", `<p>Press ${SYSTEM === "mac" ? "⌘" : "Ctrl"} K at any time to find a project or run something.</p><ul class="facts">${fact("Settings", "Look", THEMES[set.theme].name)}${fact("Agents", "Agents", !here.length ? "None yet. They show up once you use one" : left.length ? `Watching ${names(here)}` : `Watching ${names(ready)}, with checklists`)}${fact("Projects", "Projects", data.projects.length ? `${plural(data.projects.length, "project")} in ${plural(groups, "group")}` : "None yet. Add folders in Settings")}</ul>`);
     } },
   };
-  function word(text, wait = false) { next.textContent = text; next.disabled = wait || busy; next.classList.toggle("main", steps[at] !== "agents" || text === "Next"); }
+  function word(text, wait = false) { next.textContent = text; next.disabled = wait || busy; }
   // One arc for each step. The ring turns until the open step points at the words beside it.
   function ring() {
     const n = steps.length, part = 360 / n, spot = (deg, r) => [150 + r * Math.cos(deg * Math.PI / 180), 150 + r * Math.sin(deg * Math.PI / 180)].map(x => x.toFixed(2)).join(" ");

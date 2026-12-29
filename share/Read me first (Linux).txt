@@ -5,12 +5,11 @@ SET IT UP
 1. Unpack the download, open a terminal in the squadron folder and run
        ./squadron
    It installs itself in your home folder and opens. It needs no sudo.
-2. The setup wizard opens. Pick a look, set up your agents and tick the folders
-   that hold your projects. It takes about a minute. There is no account and no
-   sign-in, and you can skip the agents.
-   For your agents, choose Copy the text, paste it into Claude Code, ChatGPT or
-   another agent, and press Enter. If the agent asks to change its own files,
-   say yes. Or choose Set up without pasting.
+2. The setup wizard opens. Pick a look and tick the folders that hold your
+   projects. It takes about a minute. There is no account and no sign-in.
+   Squadron only watches your agents. If you also want a percentage, it can ask
+   them to keep a checklist, which is a little extra work for them. Choose Just
+   watch if you don't want that.
 
 After that, open Squadron from your menu of apps, or run squadron in a terminal.
 A new entry can take until your next sign-in to show.
@@ -29,15 +28,15 @@ These add more if you have them:
   the app opens in your usual browser.
 
 GOOD TO KNOW
-- Settings has themes, limits to be warned about, Set up my agents, and the
-  setup wizard again.
+- Settings has themes, limits to be warned about, Checklists for your agents,
+  and the setup wizard again.
 - To change your project folders, open Projects and choose Folders.
-- Agents that were already open may need a new session before they show how far
-  along they are. Quick one-step questions never show a percentage.
+- An agent shows a percentage only while it keeps a checklist. After you turn
+  checklists on, open agents may need a new session.
 - It runs only on your PC and nobody else on the network can open it. The one
   thing it asks the internet for is its font, from Google.
 - It stops by itself about three minutes after you close the window.
 - Your settings are in ~/.config/squadron. Your projects are not changed.
 - To update, open the newer Squadron the same way. Your settings stay.
 - To remove it, run squadron --uninstall in a terminal.
-  Claude Code's checklist stays on, which does no harm.
+  If you turned on checklists, Claude Code's list tool stays on.
