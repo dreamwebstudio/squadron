@@ -1,6 +1,6 @@
 <p align="center"><img src="art/logo.svg" width="88" alt=""></p>
 <h1 align="center">Squadron</h1>
-<p align="center">See your AI coding agents, your projects and your computer in one window.</p>
+<p align="center">See how your AI agents and your computer work together, and how far you can push them.</p>
 <p align="center"><a href="#download">Download</a> &nbsp; <a href="docs/GUIDE.md">Guide</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#tech-stack">Tech stack</a> &nbsp; <a href="#cicd-pipeline">CI/CD</a> &nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
 ![The Overview screen: agents at work in the middle, the projects they work on around them](docs/overview.jpg)
