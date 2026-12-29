@@ -10,7 +10,7 @@ For a security problem, see [SECURITY.md](SECURITY.md) instead.
 
 ## Build it
 
-You need [Rust](https://rustup.rs). Then:
+You need [Rust](https://rustup.rs) 1.82 or newer. Then:
 
     cargo run --release
 
@@ -48,6 +48,7 @@ Things to keep:
 - **Small and quick.** Few dependencies, no framework, and little work while nothing happens.
 - **Private.** Nothing leaves the computer. Only the window may use `/api`, with its token.
 - **Honest.** Show what is known, and never a made-up number.
+- **A view, not a manager.** Squadron shows agents. It does not start, stop, prompt or steer them.
 - **Plain words.** Someone who has never seen a terminal should understand every label.
 - **Calm looks.** Flat, few colors. Light blue is at work, light green is finished, amber needs you, red is a problem.
 

@@ -1,5 +1,7 @@
 # Guide
 
+Squadron shows your agents, your projects and your computer. It does not manage your agents: you keep working with them where you always do.
+
 ## The setup wizard
 
 It opens the first time, and again whenever you choose **Setup wizard** in Settings.

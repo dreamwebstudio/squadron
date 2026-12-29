@@ -1,4 +1,4 @@
-See your AI coding agents, your projects and your computer in one window. It runs on your own computer, with no account and no sign-in.
+See your AI coding agents, your projects and your computer in one window. It shows what is going on and how much room your computer has left. It does not manage your agents. It runs on your own computer, with no account and no sign-in.
 
 | Your computer | File |
 |---|---|

@@ -33,14 +33,18 @@ pub fn settings() -> Option<PathBuf> {
     }
 }
 
+/// One of Windows' own programs by its full path, so a file with the same name elsewhere is never started instead.
+pub fn windows(program: &str) -> PathBuf {
+    folder_from("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()).join(program)
+}
+pub const POWERSHELL: &str = r"System32\WindowsPowerShell\v1.0\powershell.exe";
+
+/// Places in PATH like "." would find programs inside the project that happens to be open, so they are left out.
 /// An app that is opened by a click gets a short PATH on Linux and Mac, without Docker or VS Code in it.
-pub fn widen_path() {
-    if cfg!(windows) {
-        return;
-    }
-    let mut all: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+pub fn tidy_path() {
+    let mut all: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).filter(|f| f.is_absolute()).collect()).unwrap_or_default();
     let more = ["/usr/local/bin", "/opt/homebrew/bin", "/snap/bin", "/Applications/Docker.app/Contents/Resources/bin", "/Applications/Visual Studio Code.app/Contents/Resources/app/bin"];
-    for place in home().map(|h| h.join(".local/bin")).into_iter().chain(more.iter().map(PathBuf::from)) {
+    for place in home().map(|h| h.join(".local/bin")).into_iter().chain(more.iter().map(PathBuf::from)).filter(|_| cfg!(unix)) {
         if !all.contains(&place) {
             all.push(place);
         }
@@ -80,7 +84,7 @@ fn browser() -> Option<PathBuf> {
 
 /// Opens a page or a folder with whatever the person uses for it.
 fn hand_over(what: &std::ffi::OsStr) -> std::io::Result<()> {
-    start(quiet(if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" }).arg(what))
+    start(quiet(if cfg!(windows) { windows("explorer.exe") } else if cfg!(target_os = "macos") { "/usr/bin/open".into() } else { "xdg-open".into() }).arg(what))
 }
 
 pub fn show(url: &str) {
@@ -101,15 +105,18 @@ fn quiet_output(command: &mut Command) -> &mut Command {
 
 pub fn open(path: &Path, with: &str) -> Result<(), String> {
     let done = match with {
+        // By name, because a Mac starts a folder that is called something.app.
+        "folder" if cfg!(target_os = "macos") => start(Command::new("/usr/bin/open").args(["-a", "Finder"]).arg(path)),
         "folder" => hand_over(path.as_os_str()),
         "code" => {
             let Some(code) = find(if cfg!(windows) { &["code.cmd", "code.exe"] } else { &["code", "codium"] }) else {
                 return Err("This button opens VS Code, which was not found on this PC.".into());
             };
-            if cfg!(windows) { start(quiet("cmd").args(["/C", "code", "."]).current_dir(path)) } else { start(Command::new(code).arg(".").current_dir(path)) }
+            // Not started from inside the project, which could hold a "code" of its own.
+            start(quiet(&code).arg(path).current_dir(code.parent().unwrap_or(&code)))
         }
-        "terminal" if cfg!(windows) => start(Command::new("cmd").args(["/C", "start", "powershell", "-NoExit"]).current_dir(path)),
-        "terminal" if cfg!(target_os = "macos") => start(Command::new("open").args(["-a", "Terminal"]).arg(path)),
+        "terminal" if cfg!(windows) => start(Command::new(windows(r"System32\cmd.exe")).args(["/D", "/C", "start", ""]).arg(windows(POWERSHELL)).arg("-NoExit").current_dir(path)),
+        "terminal" if cfg!(target_os = "macos") => start(Command::new("/usr/bin/open").args(["-a", "Terminal"]).arg(path)),
         "terminal" => {
             let Some(terminal) = find(&["x-terminal-emulator", "gnome-terminal", "kgx", "konsole", "xfce4-terminal", "kitty", "alacritty", "xterm"]) else {
                 return Err("No terminal app was found on this PC.".into());

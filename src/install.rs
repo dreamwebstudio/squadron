@@ -46,7 +46,7 @@ else {
     }
 
     pub fn links(app: &Path, remove: bool) {
-        let mut command = quiet("powershell");
+        let mut command = quiet(crate::desktop::windows(crate::desktop::POWERSHELL));
         command.args(["-NoProfile", "-NonInteractive", "-Command", LINKS]).env("APP", app).env("VERSION", env!("CARGO_PKG_VERSION")).env_remove("REMOVE");
         if remove {
             command.env("REMOVE", "1");
@@ -65,7 +65,7 @@ else {
     /// A running program cannot delete itself, so Windows does it a moment later.
     pub fn delete(app: &Path) {
         let folder = app.parent().unwrap_or(app);
-        let _ = quiet("cmd").raw_arg(r#"/D /C ping -n 3 127.0.0.1 >nul & del /q "%APP%" & rmdir "%HOLDS%""#).env("APP", app).env("HOLDS", folder).current_dir(std::env::temp_dir()).spawn();
+        let _ = quiet(crate::desktop::windows(r"System32\cmd.exe")).raw_arg(r#"/D /C %SystemRoot%\System32\ping.exe -n 3 127.0.0.1 >nul & del /q "%APP%" & rmdir "%HOLDS%""#).env("APP", app).env("HOLDS", folder).current_dir(std::env::temp_dir()).spawn();
     }
 }
 
@@ -184,7 +184,7 @@ fn remove(app: &Path, quietly: bool) {
     system::links(app, true);
     connect::Homes::new().forget();
     if let Some(folder) = desktop::settings() {
-        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json"] {
+        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", crate::RUNNING] {
             let _ = std::fs::remove_file(folder.join(file));
         }
         // Stays if the person put something else in it.

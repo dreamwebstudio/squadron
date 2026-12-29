@@ -1,23 +1,33 @@
 <p align="center"><img src="art/logo.svg" width="88" alt=""></p>
 <h1 align="center">Squadron</h1>
 <p align="center">See your AI coding agents, your projects and your computer in one window.</p>
-<p align="center"><a href="#download">Download</a> &nbsp; <a href="docs/GUIDE.md">Guide</a> &nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="#download">Download</a> &nbsp; <a href="docs/GUIDE.md">Guide</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#tech-stack">Tech stack</a> &nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
 ![The Overview screen: agents at work in the middle, the projects they work on around them](docs/overview.jpg)
 
-When several AI agents work for you at once, it is hard to know who is doing what, who is finished and who is waiting for an answer. Squadron shows it at a glance. It is small, free and open source, and it runs on your own computer with no account and no sign-in.
+**Squadron shows your agents. It does not manage them.** It is the visual layer between you, your AI agents and your computer. You keep working with your agents where you always do. Squadron shows what they are doing, how your computer is coping, and how much room is left for more.
 
-## What it does
+It answers three questions at a glance:
 
-- **Follow every agent.** See what each Claude Code session and ChatGPT (Codex) chat is doing right now, with its helpers around it and the work they hand to each other.
-- **See how far along they are.** A ring around each agent fills up as it ticks off its checklist. Squadron never guesses a percentage.
-- **Know when you are needed.** Amber means an agent waits for you. Red means something is wrong.
-- **Find any project.** All your project folders in one list, with buttons for VS Code, a terminal and the folder. Press `Ctrl K` to jump to one.
-- **Start and stop Docker.** Per project, with the load of each container.
-- **Watch your computer.** Processor, memory, graphics card, drives, fans, and which app is using it all.
-- **Connect anything else.** Any script or AI tool can show up as an agent by [sending a small report](docs/GUIDE.md#connect-other-tools).
+- **What is going on?** Who is working, on what, how far along, and who waits for you.
+- **Where is my computer at?** Processor, memory, graphics card, drives, containers, and what is using them.
+- **What is my capacity?** Whether there is room for another agent, or you are close to a limit you set.
 
-Gemini, OpenCode and Aider show up while they run, with less detail. Squadron follows agents. It does not start, stop or steer them.
+It is small, free and open source, and it runs on your own computer with no account and no sign-in.
+
+## What you see
+
+- **Every agent.** What each Claude Code session and ChatGPT (Codex) chat is doing right now, with its helpers around it and the work they hand to each other.
+- **How far along they are.** A ring around each agent fills up as it ticks off its checklist. Squadron never guesses a percentage.
+- **When you are needed.** Amber means an agent waits for you. Red means something is wrong.
+- **Your computer.** Processor, memory, graphics card, drives, fans, and which app is using it all.
+- **Your limits.** Choose when to be told: processor, memory, drives, graphics card heat, number of agents or containers, and AI usage that a tool reports. Limits only tell you. Nothing is ever stopped.
+- **Your projects.** All your project folders in one list, with who is at work in each. Press `Ctrl K` to jump to one.
+- **Anything else you connect.** Any script or AI tool can show up as an agent by [sending a small report](docs/GUIDE.md#connect-other-tools).
+
+Gemini, OpenCode and Aider show up while they run, with less detail.
+
+**What it does not do:** Squadron never starts, stops, prompts or steers an agent, and never answers one for you. There are a few shortcuts for your projects: open one in VS Code, a terminal or its folder, make a new one, and start or stop its Docker containers.
 
 ![The Agents screen: one session with three helpers, each with its progress](docs/agents.jpg)
 
@@ -60,6 +70,118 @@ A short setup wizard opens. Pick a look, set up your agents, and tick the folder
 - It stops by itself about three minutes after you close the window.
 
 More in the [guide](docs/GUIDE.md#what-it-reads-and-changes).
+
+## How it works
+
+Squadron is one program with a web page inside it. The program reads, the page draws, and nothing else is installed or running.
+
+```mermaid
+flowchart LR
+  subgraph Your computer
+    A[Claude Code<br>session files] -->|read only| S
+    B[ChatGPT / Codex<br>chat files] -->|read only| S
+    C[Other tools] -->|POST /api/hook| S
+    D[System, graphics card,<br>fans, Docker, git] --> S
+    S[Squadron<br>Rust, 127.0.0.1:8199] <-->|JSON, with a token| W[The window<br>HTML, CSS, canvas]
+  end
+```
+
+1. **Start.** Squadron takes port 8199, or the next free one, on `127.0.0.1` only. It opens a browser window without tabs (Edge, Chrome, Chromium or Brave), or your usual browser if there is none. Starting it again shows the window of the one that already runs.
+2. **Read.** It gathers what is described below, each at its own pace.
+3. **Draw.** The window asks for the whole picture every 3 seconds while you use it, every 6 when another app is in front and every 30 when it is hidden. The Agents screen asks for its agents every 1.5 seconds.
+4. **Stop.** When the window has been closed for three minutes, Squadron ends itself. There is no background service and nothing starts with your computer.
+
+### How it follows agents
+
+**Claude Code** writes a transcript of each session to `~/.claude`. Squadron finds which sessions have a running process, then follows the end of those files:
+
+- It reads only what was added since last time, starting with the last 512 KB, so long sessions stay cheap.
+- Each tool call becomes a few plain words, such as "Editing checkout.ts" or "Running the tests". File contents, commands, command output and full messages are never shown.
+- Helpers (subagents and workflow agents) have their own files. Those give the lines between a session and its helpers, and the tasks and reports that go back and forth.
+- An agent is shown as working, waiting for you, stuck, idle or finished, from its last events and how long ago they were.
+
+**ChatGPT (Codex)** writes its chats to `~/.codex/sessions`, from its desktop app, VS Code or a terminal. They are followed the same way.
+
+**Progress** comes from the checklist an agent keeps with its own task tool (`TaskCreate`, `TodoWrite`, `update_plan`). Squadron counts what is ticked off. Without a checklist there is no percentage. The setup wizard can add a short note that asks your agents to keep one.
+
+**Other tools** send a small JSON report to `/api/hook`. Gemini, OpenCode and Aider are recognized by their process, which shows that they run and what they use.
+
+### How it reads your computer
+
+| What | From | How often |
+|---|---|---|
+| Processor, memory | The system, through `sysinfo` | Every refresh |
+| Programs | The system, through `sysinfo` | About every 5.5 seconds |
+| Drives | The system, through `sysinfo` | Every 30 seconds |
+| NVIDIA graphics card | `nvidia-smi` | Every 10 seconds |
+| Fans, processor temperature | `hwmon` on Linux, LibreHardwareMonitor on Windows if it runs | Every 4 seconds |
+| Containers, and their load | The `docker` command | Every 10 and 30 seconds |
+| Project folders | Your chosen folders and their `.git` | Every 20 seconds |
+
+The graphics card, fans and Docker are only read while the window is open.
+
+## Tech stack
+
+| Part | Made with |
+|---|---|
+| Program | [Rust](https://www.rust-lang.org), 2021 edition. About 5,000 lines, tests included |
+| Web server | [`tiny_http`](https://crates.io/crates/tiny_http), one thread per request. No async runtime |
+| Computer readings | [`sysinfo`](https://crates.io/crates/sysinfo) |
+| JSON | [`serde`](https://crates.io/crates/serde) and [`serde_json`](https://crates.io/crates/serde_json) |
+| Window | One HTML file with plain CSS and JavaScript. No framework, no npm, no build step |
+| Drawing | Canvas 2D for the rings, gauges, stars and lines, and SVG for icons |
+| Motion | CSS transitions and `requestAnimationFrame`. It slows down when you look away, and respects your system's reduced motion setting |
+| Font | [Archivo](https://fonts.google.com/specimen/Archivo), from Google Fonts |
+| Settings | Small JSON files in your own settings folder. No database |
+| Other programs it asks | `docker`, `git`, `nvidia-smi`, only if you have them |
+| Builds and releases | GitHub Actions on Windows, Linux and Mac |
+
+Those four libraries are the only ones it names itself. With everything they need, the lock file lists 48. The page is built into the program, so the whole Windows app is one file of about 1.5 MB.
+
+**The file for each system**
+
+| System | Built for | Notes |
+|---|---|---|
+| Windows | `x86_64-pc-windows-msvc` | Microsoft's C++ runtime is built in |
+| Linux | `x86_64` and `aarch64-unknown-linux-musl` | Fully static, so it does not depend on your distribution |
+| Mac | `aarch64` and `x86_64-apple-darwin` | Both in one app, for macOS 11 or newer |
+
+Release builds are made small: optimized for size, with link-time optimization, no debug symbols, and `panic = "abort"`.
+
+### Its addresses
+
+The window uses these. All of them need the token, except the page itself, which needs a one-time key.
+
+| Address | What it is for |
+|---|---|
+| `GET /` | The window |
+| `GET /api/state` | Everything on screen: computer, agents, projects, containers, limits |
+| `GET /api/team` | Only the agents |
+| `POST /api/open` | Open a project in VS Code, a terminal or its folder |
+| `POST /api/docker`, `/api/new` | Start or stop containers, make a new project |
+| `POST /api/size`, `/api/trees` | Measure a project, check its extra git worktrees |
+| `POST /api/settings`, `/api/group`, `/api/setup` | Save your choices |
+| `GET` and `POST /api/connect` | See and set up the note for your agents |
+
+Other tools use `GET /hook` (instructions) and `/api/hook` (send a report, or read a short summary), without a token. Web pages are refused there.
+
+### Security
+
+- It listens on `127.0.0.1` only, and checks the host name of every request, which stops DNS rebinding.
+- The window opens with a key that works once. After that it uses an `HttpOnly`, `SameSite=Strict` cookie and a token that is new each run.
+- Anything that looks like a password, key or token is hidden before it reaches the window.
+- Programs start by their full path, and git runs without the hooks, filters and monitors that a project may name.
+
+[SECURITY.md](SECURITY.md) has the details, and how to report a problem.
+
+### From code to download
+
+1. **Every change** runs the tests on Windows, Linux (Intel and ARM) and Mac.
+2. **Packages** are built for all three, with the folder names of the builder taken out.
+3. **A trial run** opens the Linux and Mac packages as a new person would: setup, finding projects, setting up an agent, the window key and the token. On Linux it also installs and removes itself. The Windows package is tried by hand.
+4. **A version tag** publishes the packages with their SHA-256 checksums, but only if all of that passed.
+
+To build it, `cargo run --release` is enough. [CONTRIBUTING.md](CONTRIBUTING.md) lists what each source file does.
 
 ## Contribute
 

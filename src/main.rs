@@ -38,10 +38,19 @@ const PORT: u16 = 8199;
 const PAGE: &str = include_str!("page.html");
 /// The window checks in at least every 30 seconds, so this means it was closed.
 const CLOSED_AFTER: Duration = Duration::from_secs(180);
+const KEY_LASTS: Duration = Duration::from_secs(600);
+/// For anyone who comes without a key, such as an old window after a restart.
+const CLOSED: &str = r#"<!doctype html><html lang="en"><meta charset="utf-8"><title>Squadron</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#08090b;color:#aab1bb;font:16px/1.6 system-ui,sans-serif}h1{margin:0;color:#fff;font-size:24px}p{margin:8px 24px}</style>
+<h1>Open Squadron again</h1><p>This window belongs to an earlier start. Open Squadron the way you usually do.</p></html>"#;
 
 pub struct App {
     pub workspace: PathBuf,
     token: String,
+    /// Shown by the window to get the page again.
+    cookie: String,
+    /// Unused keys for the window, and when they were made.
+    keys: Mutex<Vec<(String, Instant)>>,
     pub last_seen: Mutex<Instant>,
     pub docker: Mutex<docker::Snapshot>,
     pub docker_changed: AtomicBool,
@@ -64,38 +73,67 @@ fn port() -> u16 {
     USED.load(Ordering::Relaxed)
 }
 
-/// Another program may already use the port, so the next few are tried too. None: Squadron is running already.
+/// While Squadron runs, this file in the settings folder holds its port and token. Whoever can read it may open the window.
+pub const RUNNING: &str = "running.txt";
+
+/// Another program may already use the port, so the next few are tried too.
 /// SQUADRON_PORT lets a test copy run next to the real one.
-fn listen() -> Option<Server> {
+/// Err: this person's Squadron is running already, and gave a key to open its window. Or no port is free.
+fn listen(workspace: &Path) -> Result<Server, Option<String>> {
     let first = std::env::var("SQUADRON_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT);
     for number in first..first.saturating_add(10) {
         USED.store(number, Ordering::Relaxed);
         match Server::http(("127.0.0.1", number)) {
-            Ok(server) => return Some(server),
-            Err(_) if is_squadron(number) => return None,
-            Err(_) => {}
+            Ok(server) => return Ok(server),
+            Err(_) => {
+                if let Some(key) = key_from(number, workspace) {
+                    return Err(Some(key));
+                }
+            }
         }
     }
-    USED.store(first, Ordering::Relaxed);
-    None
+    Err(None)
 }
 
-fn is_squadron(number: u16) -> bool {
+/// Asks the Squadron on this port for a key to its window. Someone else's gives none, as its file cannot be read.
+fn key_from(number: u16, workspace: &Path) -> Option<String> {
     use std::io::Write;
-    let wait = Duration::from_secs(2);
-    let ask = || -> std::io::Result<String> {
+    let ask = |path: &str, token: &str| -> std::io::Result<String> {
+        let wait = Duration::from_secs(2);
         let mut line = std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], number).into(), wait)?;
         line.set_read_timeout(Some(wait))?;
-        write!(line, "GET /hook HTTP/1.0\r\nHost: 127.0.0.1:{number}\r\n\r\n")?;
+        write!(line, "GET {path} HTTP/1.0\r\nHost: 127.0.0.1:{number}\r\nX-Squadron: {token}\r\n\r\n")?;
         let mut start = vec![];
         let _ = line.take(600).read_to_end(&mut start);
         Ok(String::from_utf8_lossy(&start).into_owned())
     };
-    ask().is_ok_and(|answer| answer.contains("Report to Squadron"))
+    // It answers once it has started, so its file is there by then.
+    ask("/hook", "").ok().filter(|answer| answer.contains("Report to Squadron"))?;
+    let file = std::fs::read_to_string(workspace.join(RUNNING)).ok()?;
+    // The token goes to no other port than the one it is for.
+    let (_, token) = file.trim().split_once(' ').filter(|(port, _)| *port == number.to_string())?;
+    let answer = ask("/api/key", token).ok()?;
+    let answer: Value = serde_json::from_str(answer.split_once("\r\n\r\n")?.1).ok()?;
+    answer["key"].as_str().map(String::from)
+}
+
+/// Only the person who started Squadron may read this file.
+fn leave_token(workspace: &Path, token: &str) {
+    use std::io::Write;
+    let file = workspace.join(RUNNING);
+    let _ = std::fs::create_dir_all(workspace);
+    let _ = std::fs::remove_file(&file);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    if let Ok(mut file) = options.open(file) {
+        let _ = write!(file, "{} {token}", port());
+    }
 }
 
 /// A command that never flashes a console window.
-pub fn quiet(program: &str) -> Command {
+pub fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
     #[allow(unused_mut)]
     let mut command = Command::new(program);
     #[cfg(windows)]
@@ -107,7 +145,7 @@ pub fn quiet(program: &str) -> Command {
 }
 
 fn main() {
-    desktop::widen_path();
+    desktop::tidy_path();
     #[cfg(all(any(windows, target_os = "linux"), feature = "share"))]
     if install::run() {
         return;
@@ -116,10 +154,13 @@ fn main() {
     if step_aside() {
         return;
     }
-    // Already running: just show the window again.
-    let Some(server) = listen() else { return open_window() };
-
     let workspace = setup::folder();
+    let server = match listen(&workspace) {
+        Ok(server) => server,
+        // Already running: just show the window again.
+        Err(Some(key)) => return open_window(&key),
+        Err(None) => return eprintln!("Squadron found no free port. Set SQUADRON_PORT to one that is free."),
+    };
     let app = Arc::new(App {
         settings: Mutex::new(settings::read(&workspace)),
         reports: Mutex::default(),
@@ -127,6 +168,8 @@ fn main() {
         glance: Mutex::default(),
         workspace,
         token: new_token(),
+        cookie: new_token(),
+        keys: Mutex::default(),
         last_seen: Mutex::new(Instant::now()),
         docker: Mutex::default(),
         docker_changed: AtomicBool::new(false),
@@ -136,6 +179,7 @@ fn main() {
         chats: Mutex::new(chatgpt::Chats::new()),
         sensors: Mutex::default(),
     });
+    leave_token(&app.workspace, &app.token);
     docker::watch(app.clone());
     sensors::watch(app.clone());
     std::thread::spawn({
@@ -147,7 +191,7 @@ fn main() {
             }
         }
     });
-    open_window();
+    open_window(&new_key(&app));
 
     for request in server.incoming_requests() {
         let app = app.clone();
@@ -180,11 +224,28 @@ fn new_token() -> String {
         .collect()
 }
 
-fn open_window() {
+/// A key opens the window once, and within ten minutes. Other people on this computer can see it in the list of
+/// running programs, but by then it is used.
+fn new_key(app: &App) -> String {
+    let key = new_token();
+    let mut keys = app.keys.lock().unwrap();
+    keys.retain(|(_, made)| made.elapsed() < KEY_LASTS);
+    keys.push((key.clone(), Instant::now()));
+    key
+}
+
+fn use_key(app: &App, key: &str) -> bool {
+    let mut keys = app.keys.lock().unwrap();
+    keys.retain(|(_, made)| made.elapsed() < KEY_LASTS);
+    let found = keys.iter().position(|(k, _)| k == key);
+    found.map(|i| keys.remove(i)).is_some()
+}
+
+fn open_window(key: &str) {
     if std::env::var_os("SQUADRON_NO_WINDOW").is_some() {
         return;
     }
-    let url = format!("http://127.0.0.1:{}/", port());
+    let url = format!("http://127.0.0.1:{}/?key={key}", port());
     desktop::show(&url);
 }
 
@@ -205,6 +266,18 @@ fn handle(app: &App, mut request: Request) {
         return;
     }
     if method == Method::Get && path == "/" {
+        // The page holds the token, so only the window that Squadron opened gets it.
+        let cookie = format!("squadron-{}={}", port(), app.cookie);
+        if !header(&request, "Cookie").is_some_and(|all| all.split(';').any(|c| c.trim() == cookie)) {
+            let html = Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap();
+            let _ = if request.url().split_once("?key=").is_some_and(|(_, key)| use_key(app, key)) {
+                let cookie = format!("{cookie}; Path=/; HttpOnly; SameSite=Strict");
+                request.respond(Response::empty(303).with_header(Header::from_bytes("Set-Cookie", cookie).unwrap()).with_header(Header::from_bytes("Location", "/").unwrap()))
+            } else {
+                request.respond(Response::from_string(CLOSED).with_status_code(403).with_header(html))
+            };
+            return;
+        }
         let chosen = app.settings.lock().unwrap().to_string();
         // The kinds of project that a dev.ps1 made by hand knows, as <option> lines.
         let areas = std::fs::read_to_string(app.workspace.join("areas.html")).unwrap_or_default();
@@ -232,6 +305,7 @@ fn handle(app: &App, mut request: Request) {
     let result = match (&method, path.as_str()) {
         (Method::Get, "/api/state") => Ok(state(app)),
         (Method::Get, "/api/team") => Ok(team(app)),
+        (Method::Get, "/api/key") => Ok(json!({ "key": new_key(app) })),
         (Method::Post, "/api/settings") => settings::save(app, &input),
         (Method::Post, "/api/test") => app.reports.lock().unwrap().take(&json!({ "id": "squadron-test", "name": "Test agent", "tool": "Test", "status": "working", "doing": "Saying hello", "minutes": 1 }), hook::now_ms()),
         (Method::Get, "/api/connect") => Ok(connect::read(port())),
@@ -374,7 +448,7 @@ pub fn text<'a>(input: &'a Value, key: &str) -> Result<&'a str, String> {
 
 /// With a dev.ps1, Docker actions go through it, so the window and the command line agree.
 fn dev(app: &App, args: &[&str]) -> Result<Value, String> {
-    let shell = if cfg!(windows) { "powershell" } else { "pwsh" };
+    let shell = if cfg!(windows) { desktop::windows(desktop::POWERSHELL) } else { "pwsh".into() };
     let output = quiet(shell)
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(app.workspace.join("dev.ps1"))

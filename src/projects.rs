@@ -329,9 +329,26 @@ fn folder_bytes(start: PathBuf) -> u64 {
     total
 }
 
+/// A project's own git settings can name programs for git to run. These are switched off here, and so is fetching.
 fn git(path: &str, args: &[&str]) -> Option<String> {
-    let output = quiet("git").arg("-C").arg(path).args(args).output().ok()?;
+    let safe = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false", "--no-optional-locks", "-C"];
+    let output = quiet("git").args(safe).arg(path).args(args).env("GIT_ALLOW_PROTOCOL", "none").env("GIT_NO_LAZY_FETCH", "1").output().ok()?;
     output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim_end().to_string())
+}
+
+/// True when comparing files is known to start nothing that the project brought along: no filters of its own,
+/// and no submodules, which have git settings of their own. Git LFS sets itself up as a filter, and is fine.
+fn safe_to_compare(path: &str) -> bool {
+    let Some(settings) = git(path, &["config", "--list", "--includes", "--show-scope", "--null"]) else { return false };
+    let words: Vec<&str> = settings.split('\0').collect();
+    let own_program = words.chunks_exact(2).any(|pair| {
+        let (key, value) = pair[1].split_once('\n').unwrap_or((pair[1], ""));
+        let filter = key.starts_with("filter.") && (key.ends_with(".clean") || key.ends_with(".process"));
+        let lfs = ["git-lfs clean -- %f", "git-lfs filter-process"].contains(&value);
+        !["system", "global", "command"].contains(&pair[0]) && (filter && !lfs || key.starts_with("lfs.extension."))
+    });
+    let Some(files) = git(path, &["ls-files", "--stage", "-z"]).filter(|_| !own_program) else { return false };
+    !files.split('\0').filter(|f| f.starts_with("160000 ")).filter_map(|f| f.split_once('\t')).any(|(_, sub)| Path::new(path).join(sub).join(".git").exists())
 }
 
 /// Checks every extra worktree. "done" means nothing in it exists only on this PC,
@@ -365,7 +382,7 @@ fn check_tree(path: &str) -> Value {
     if !Path::new(path).is_dir() {
         return json!({ "name": name, "path": path, "verdict": "missing", "last": "" });
     }
-    let status = git(path, &["--no-optional-locks", "status", "--porcelain"]);
+    let status = if safe_to_compare(path) { git(path, &["status", "--porcelain"]) } else { None };
     let ahead = git(path, &["rev-list", "--count", "HEAD", "--not", "--remotes"]).and_then(|n| n.parse::<u32>().ok());
     let last = git(path, &["log", "-1", "--format=%cs"]).unwrap_or_default();
     let (verdict, count) = match (status, ahead) {
@@ -380,6 +397,42 @@ fn check_tree(path: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runs_nothing_a_project_brings_along() {
+        let folder = std::env::temp_dir().join(format!("squadron-git-{}", std::process::id()));
+        let at = |name: &str| folder.join(name).to_string_lossy().replace('\\', "/");
+        let run = |path: &str, args: &[&str]| assert!(quiet("git").args(["-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-C", path]).args(args).output().unwrap().status.success(), "{args:?}");
+        let (shop, mark) = (at("shop"), at("mark"));
+        std::fs::create_dir_all(&shop).unwrap();
+        run(&shop, &["init", "--quiet"]);
+        std::fs::write(folder.join("shop/a.txt"), "one").unwrap();
+        run(&shop, &["add", "."]);
+        run(&shop, &["commit", "--quiet", "-m", "one"]);
+        assert_eq!(check_tree(&shop)["verdict"], "unpushed");
+        std::fs::write(folder.join("shop/a.txt"), "two!").unwrap();
+        assert_eq!(check_tree(&shop)["verdict"], "unsaved");
+
+        // Each trap leaves a file behind when it runs. Plain git runs it, so finding no file means something.
+        let trap = format!("touch '{mark}'; cat");
+        let sprung = || std::fs::remove_file(&mark).is_ok();
+        run(&shop, &["config", "core.fsmonitor", &trap]);
+        assert_eq!(check_tree(&shop)["verdict"], "unsaved");
+        assert!(!sprung());
+        run(&shop, &["status"]);
+        assert!(sprung());
+
+        run(&shop, &["config", "core.fsmonitor", "false"]);
+        run(&shop, &["config", "filter.trap.clean", &trap]);
+        std::fs::write(folder.join("shop/.gitattributes"), "* filter=trap").unwrap();
+        // As long as before, so git has to look inside.
+        std::fs::write(folder.join("shop/a.txt"), "two").unwrap();
+        assert_eq!(check_tree(&shop)["verdict"], "unknown");
+        assert!(!sprung());
+        run(&shop, &["status"]);
+        assert!(sprung());
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 
     #[test]
     fn matches_containers_to_folders() {
