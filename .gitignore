@@ -1,0 +1,10 @@
+target/
+dist/
+local.cmd
+
+# Notes in the main folder stay on this PC, except these
+/*.md
+!/README.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/CHANGELOG.md

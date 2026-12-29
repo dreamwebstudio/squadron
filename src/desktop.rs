@@ -1,0 +1,122 @@
+//! What differs between Windows, Linux and Mac: where folders are, and how to open a window, a folder or a terminal.
+
+use crate::quiet;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// The page chooses its words by this.
+pub const SYSTEM: &str = if cfg!(windows) {
+    "windows"
+} else if cfg!(target_os = "macos") {
+    "mac"
+} else {
+    "linux"
+};
+
+pub fn folder_from(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+pub fn home() -> Option<PathBuf> {
+    folder_from(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+}
+
+/// The person's own settings folder for Squadron.
+pub fn settings() -> Option<PathBuf> {
+    if cfg!(windows) {
+        folder_from("APPDATA").map(|p| p.join("Squadron"))
+    } else if cfg!(target_os = "macos") {
+        home().map(|h| h.join("Library/Application Support/Squadron"))
+    } else {
+        folder_from("XDG_CONFIG_HOME").or_else(|| home().map(|h| h.join(".config"))).map(|p| p.join("squadron"))
+    }
+}
+
+/// An app that is opened by a click gets a short PATH on Linux and Mac, without Docker or VS Code in it.
+pub fn widen_path() {
+    if cfg!(windows) {
+        return;
+    }
+    let mut all: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    let more = ["/usr/local/bin", "/opt/homebrew/bin", "/snap/bin", "/Applications/Docker.app/Contents/Resources/bin", "/Applications/Visual Studio Code.app/Contents/Resources/app/bin"];
+    for place in home().map(|h| h.join(".local/bin")).into_iter().chain(more.iter().map(PathBuf::from)) {
+        if !all.contains(&place) {
+            all.push(place);
+        }
+    }
+    if let Ok(path) = std::env::join_paths(all) {
+        std::env::set_var("PATH", path);
+    }
+}
+
+/// Starts a program without waiting for it. On Linux and Mac somebody has to notice when it ends.
+fn start(command: &mut Command) -> std::io::Result<()> {
+    let mut child = command.spawn()?;
+    if cfg!(unix) {
+        std::thread::spawn(move || child.wait());
+    }
+    Ok(())
+}
+
+/// The full path of a program in one of the folders of PATH.
+fn find(names: &[&str]) -> Option<PathBuf> {
+    let all = std::env::var_os("PATH")?;
+    let folders: Vec<PathBuf> = std::env::split_paths(&all).collect();
+    names.iter().find_map(|name| folders.iter().map(|f| f.join(name)).find(|p| p.is_file()))
+}
+
+/// Browsers that can show a page as a window of its own.
+fn browser() -> Option<PathBuf> {
+    if cfg!(windows) {
+        ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"].iter().filter_map(|place| folder_from(place)).map(|p| p.join(r"Microsoft\Edge\Application\msedge.exe")).find(|p| p.is_file())
+    } else if cfg!(target_os = "macos") {
+        let folders = [Some(PathBuf::from("/Applications")), home().map(|h| h.join("Applications"))];
+        ["Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium"].iter().find_map(|name| folders.iter().flatten().map(|f| f.join(format!("{name}.app/Contents/MacOS/{name}"))).find(|p| p.is_file()))
+    } else {
+        find(&["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser", "brave"])
+    }
+}
+
+/// Opens a page or a folder with whatever the person uses for it.
+fn hand_over(what: &std::ffi::OsStr) -> std::io::Result<()> {
+    start(quiet(if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" }).arg(what))
+}
+
+pub fn show(url: &str) {
+    let window = browser().is_some_and(|b| start(quiet_output(&mut Command::new(b)).args([&format!("--app={url}"), "--window-size=1600,960"])).is_ok());
+    if !window && hand_over(url.as_ref()).is_err() {
+        // The terminal may be closed by now, which is fine.
+        let _ = writeln!(std::io::stderr(), "Squadron is running. Open {url} in your browser.");
+    }
+}
+
+/// Browsers write a lot of notes to the terminal they were started from.
+fn quiet_output(command: &mut Command) -> &mut Command {
+    if cfg!(unix) {
+        command.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    }
+    command
+}
+
+pub fn open(path: &Path, with: &str) -> Result<(), String> {
+    let done = match with {
+        "folder" => hand_over(path.as_os_str()),
+        "code" => {
+            let Some(code) = find(if cfg!(windows) { &["code.cmd", "code.exe"] } else { &["code", "codium"] }) else {
+                return Err("This button opens VS Code, which was not found on this PC.".into());
+            };
+            if cfg!(windows) { start(quiet("cmd").args(["/C", "code", "."]).current_dir(path)) } else { start(Command::new(code).arg(".").current_dir(path)) }
+        }
+        "terminal" if cfg!(windows) => start(Command::new("cmd").args(["/C", "start", "powershell", "-NoExit"]).current_dir(path)),
+        "terminal" if cfg!(target_os = "macos") => start(Command::new("open").args(["-a", "Terminal"]).arg(path)),
+        "terminal" => {
+            let Some(terminal) = find(&["x-terminal-emulator", "gnome-terminal", "kgx", "konsole", "xfce4-terminal", "kitty", "alacritty", "xterm"]) else {
+                return Err("No terminal app was found on this PC.".into());
+            };
+            start(Command::new(terminal).current_dir(path))
+        }
+        _ => return Err("Unknown app".into()),
+    };
+    done.map_err(|e| format!("Could not open it: {e}"))
+}

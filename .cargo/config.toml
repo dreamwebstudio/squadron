@@ -1,0 +1,8 @@
+# Builds Microsoft's C++ runtime into Squadron.exe, so it also starts on a PC that never had it installed.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Linux is built from Windows with the linker that comes with Rust. The app then needs nothing from the system it runs on.
+[target.'cfg(all(target_os = "linux", target_env = "musl"))']
+linker = "rust-lld"
+rustflags = ["-C", "link-self-contained=yes"]

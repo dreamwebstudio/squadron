@@ -1,0 +1,42 @@
+SQUADRON
+See your projects, what is using your PC, and your coding agents in one window.
+
+SET IT UP
+1. Move Squadron to your Applications folder and open it.
+   Your Mac says it cannot check the app, because it is not signed with a paid
+   certificate. Close that message, open System Settings, then Privacy &
+   Security, and choose Open Anyway.
+2. The setup wizard opens. Pick a look, set up your agents and tick the folders
+   that hold your projects. It takes about a minute. There is no account and no
+   sign-in, and you can skip the agents.
+   For your agents, choose Copy the text, paste it into Claude Code, ChatGPT or
+   another agent, and press Enter. If the agent asks to change its own files,
+   say yes. Or choose Set up without pasting.
+
+After that, open Squadron from Applications.
+
+This is a beta: it was tested automatically on a Mac, but nobody has used it day
+to day yet.
+
+WHAT IT NEEDS
+macOS 11 or newer, on an Apple or Intel processor.
+
+These add more if you have them:
+- Docker Desktop: start and stop a project's containers.
+- Claude Code or ChatGPT: see what each agent is doing.
+- VS Code: open a project in it.
+- Chrome, Chromium, Edge or Brave: gives Squadron its own window. Without one,
+  the app opens in your usual browser.
+
+GOOD TO KNOW
+- Settings has themes, limits to be warned about, Set up my agents, and the
+  setup wizard again.
+- To change your project folders, open Projects and choose Folders.
+- Agents that were already open may need a new session before they show how far
+  along they are. Quick one-step questions never show a percentage.
+- It runs only on your PC and nobody else on the network can open it. The one
+  thing it asks the internet for is its font, from Google.
+- It stops by itself about three minutes after you close the window.
+- Your settings are in ~/Library/Application Support/Squadron. Your projects are not changed.
+- To update, open the newer Squadron the same way. Your settings stay.
+- To remove it, move Squadron to the Trash.

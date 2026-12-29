@@ -1,0 +1,443 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+//! Squadron: a local window onto projects, Docker, agents and PC load.
+//! Settings live in one folder, which setup.rs chooses:
+//!   groups.json     which folders belong to which group, written by the first-run screen
+//!   choices.json    choices made in the window
+//!   settings.json   the theme and limits from the Settings screen
+//! A folder kept by hand can also hold these two, and then dev.ps1 does the Docker work:
+//!   projects.json   Docker projects and limits
+//!   dev.ps1         starts, stops and creates projects
+
+mod chatgpt;
+mod connect;
+mod desktop;
+mod docker;
+mod hook;
+#[cfg(all(any(windows, target_os = "linux"), feature = "share"))]
+mod install;
+mod plan;
+mod projects;
+mod sensors;
+mod sessions;
+mod settings;
+mod setup;
+mod system;
+mod words;
+
+use serde_json::{json, Value};
+use std::collections::VecDeque;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tiny_http::{Header, Method, Request, Response, Server};
+
+const PORT: u16 = 8199;
+const PAGE: &str = include_str!("page.html");
+/// The window checks in at least every 30 seconds, so this means it was closed.
+const CLOSED_AFTER: Duration = Duration::from_secs(180);
+
+pub struct App {
+    pub workspace: PathBuf,
+    token: String,
+    pub last_seen: Mutex<Instant>,
+    pub docker: Mutex<docker::Snapshot>,
+    pub docker_changed: AtomicBool,
+    pub projects: Mutex<Option<(Instant, projects::List)>>,
+    system: Mutex<system::Monitor>,
+    team: Mutex<sessions::Team>,
+    chats: Mutex<chatgpt::Chats>,
+    pub sensors: Mutex<Value>,
+    pub settings: Mutex<Value>,
+    /// What other tools said they are doing.
+    reports: Mutex<hook::Reports>,
+    /// CPU over the last minute, and the last look at the PC, for tools that ask.
+    load: Mutex<VecDeque<(Instant, f64)>>,
+    glance: Mutex<Value>,
+}
+
+static USED: AtomicU16 = AtomicU16::new(PORT);
+
+fn port() -> u16 {
+    USED.load(Ordering::Relaxed)
+}
+
+/// Another program may already use the port, so the next few are tried too. None: Squadron is running already.
+/// SQUADRON_PORT lets a test copy run next to the real one.
+fn listen() -> Option<Server> {
+    let first = std::env::var("SQUADRON_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT);
+    for number in first..first.saturating_add(10) {
+        USED.store(number, Ordering::Relaxed);
+        match Server::http(("127.0.0.1", number)) {
+            Ok(server) => return Some(server),
+            Err(_) if is_squadron(number) => return None,
+            Err(_) => {}
+        }
+    }
+    USED.store(first, Ordering::Relaxed);
+    None
+}
+
+fn is_squadron(number: u16) -> bool {
+    use std::io::Write;
+    let wait = Duration::from_secs(2);
+    let ask = || -> std::io::Result<String> {
+        let mut line = std::net::TcpStream::connect_timeout(&([127, 0, 0, 1], number).into(), wait)?;
+        line.set_read_timeout(Some(wait))?;
+        write!(line, "GET /hook HTTP/1.0\r\nHost: 127.0.0.1:{number}\r\n\r\n")?;
+        let mut start = vec![];
+        let _ = line.take(600).read_to_end(&mut start);
+        Ok(String::from_utf8_lossy(&start).into_owned())
+    };
+    ask().is_ok_and(|answer| answer.contains("Report to Squadron"))
+}
+
+/// A command that never flashes a console window.
+pub fn quiet(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    command
+}
+
+fn main() {
+    desktop::widen_path();
+    #[cfg(all(any(windows, target_os = "linux"), feature = "share"))]
+    if install::run() {
+        return;
+    }
+    #[cfg(unix)]
+    if step_aside() {
+        return;
+    }
+    // Already running: just show the window again.
+    let Some(server) = listen() else { return open_window() };
+
+    let workspace = setup::folder();
+    let app = Arc::new(App {
+        settings: Mutex::new(settings::read(&workspace)),
+        reports: Mutex::default(),
+        load: Mutex::default(),
+        glance: Mutex::default(),
+        workspace,
+        token: new_token(),
+        last_seen: Mutex::new(Instant::now()),
+        docker: Mutex::default(),
+        docker_changed: AtomicBool::new(false),
+        projects: Mutex::default(),
+        system: Mutex::new(system::Monitor::new()),
+        team: Mutex::new(sessions::Team::new()),
+        chats: Mutex::new(chatgpt::Chats::new()),
+        sensors: Mutex::default(),
+    });
+    docker::watch(app.clone());
+    sensors::watch(app.clone());
+    std::thread::spawn({
+        let app = app.clone();
+        move || loop {
+            std::thread::sleep(Duration::from_secs(10));
+            if app.last_seen.lock().unwrap().elapsed() > CLOSED_AFTER {
+                std::process::exit(0);
+            }
+        }
+    });
+    open_window();
+
+    for request in server.incoming_requests() {
+        let app = app.clone();
+        std::thread::spawn(move || handle(&app, request));
+    }
+}
+
+/// Squadron runs beside whatever started it, so closing that terminal does not close Squadron.
+/// A Mac also needs this: it only shows a running app again when it is clicked, and this one has no window of its own.
+#[cfg(unix)]
+fn step_aside() -> bool {
+    use std::os::unix::process::CommandExt;
+    use std::process::Stdio;
+    if std::env::var_os("SQUADRON_BESIDE").is_some() {
+        return false;
+    }
+    let Ok(me) = std::env::current_exe() else { return false };
+    Command::new(me).env("SQUADRON_BESIDE", "1").process_group(0).stdin(Stdio::null()).stdout(Stdio::null()).spawn().is_ok()
+}
+
+fn new_token() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    (0..2)
+        .map(|_| {
+            // RandomState is seeded by the operating system.
+            let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+            hasher.write_u128(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos()));
+            format!("{:016x}", hasher.finish())
+        })
+        .collect()
+}
+
+fn open_window() {
+    if std::env::var_os("SQUADRON_NO_WINDOW").is_some() {
+        return;
+    }
+    let url = format!("http://127.0.0.1:{}/", port());
+    desktop::show(&url);
+}
+
+fn header<'a>(request: &'a Request, name: &'static str) -> Option<&'a str> {
+    request.headers().iter().find(|h| h.field.equiv(name)).map(|h| h.value.as_str())
+}
+
+fn handle(app: &App, mut request: Request) {
+    // Only this window may talk to the server: other websites cannot fake the
+    // host name or read the token.
+    let host_ok = header(&request, "Host") == Some(format!("127.0.0.1:{}", port()).as_str());
+    let token_ok = header(&request, "X-Squadron") == Some(app.token.as_str());
+    let path = request.url().split('?').next().unwrap_or("").to_string();
+    let method = request.method().clone();
+
+    if !host_ok {
+        let _ = request.respond(Response::empty(403));
+        return;
+    }
+    if method == Method::Get && path == "/" {
+        let chosen = app.settings.lock().unwrap().to_string();
+        // The kinds of project that a dev.ps1 made by hand knows, as <option> lines.
+        let areas = std::fs::read_to_string(app.workspace.join("areas.html")).unwrap_or_default();
+        let page = PAGE.replace("__SETTINGS__", &chosen).replace("__AREAS__", &areas).replace("__SYSTEM__", desktop::SYSTEM).replace("__TOKEN__", &app.token);
+        let response = Response::from_string(page)
+            .with_header(Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap())
+            .with_header(Header::from_bytes("Cache-Control", "no-store").unwrap())
+            .with_header(Header::from_bytes("X-Frame-Options", "DENY").unwrap());
+        let _ = request.respond(response);
+        return;
+    }
+    if path == "/hook" || path == "/api/hook" {
+        return report(app, request, &method, &path);
+    }
+    if !token_ok {
+        let _ = request.respond(Response::empty(403));
+        return;
+    }
+
+    *app.last_seen.lock().unwrap() = Instant::now();
+    let mut body = String::new();
+    let _ = request.as_reader().take(64 * 1024).read_to_string(&mut body);
+    let input: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+
+    let result = match (&method, path.as_str()) {
+        (Method::Get, "/api/state") => Ok(state(app)),
+        (Method::Get, "/api/team") => Ok(team(app)),
+        (Method::Post, "/api/settings") => settings::save(app, &input),
+        (Method::Post, "/api/test") => app.reports.lock().unwrap().take(&json!({ "id": "squadron-test", "name": "Test agent", "tool": "Test", "status": "working", "doing": "Saying hello", "minutes": 1 }), hook::now_ms()),
+        (Method::Get, "/api/connect") => Ok(connect::read(port())),
+        (Method::Post, "/api/connect") => connect::save(port()),
+        (Method::Get, "/api/setup") => setup::read(app),
+        (Method::Post, "/api/setup") => setup::save(app, &input),
+        (Method::Post, "/api/setup/look") => setup::look(&input),
+        (Method::Post, "/api/docker") => run_docker(app, &input),
+        (Method::Post, "/api/new") => create(app, &input),
+        (Method::Post, "/api/open") => open(app, &input),
+        (Method::Post, "/api/group") => projects::set_group(app, &input),
+        (Method::Post, "/api/size") => projects::size(app, &input),
+        (Method::Post, "/api/trees") => projects::trees(app, &input),
+        _ => Err("Unknown request".to_string()),
+    };
+    let (status, value) = match result {
+        Ok(value) => (200, value),
+        Err(message) => (400, json!({ "error": message })),
+    };
+    let response = Response::from_string(value.to_string())
+        .with_status_code(status)
+        .with_header(Header::from_bytes("Content-Type", "application/json").unwrap());
+    let _ = request.respond(response);
+}
+
+/// Other tools on this PC talk here, without the window's token. A web page cannot: browsers mark what a page sends
+/// with an Origin or Sec-Fetch-Site header, and pages cannot take those off.
+fn report(app: &App, mut request: Request, method: &Method, path: &str) {
+    let from_page = header(&request, "Origin").is_some() || header(&request, "Sec-Fetch-Site").is_some_and(|s| s != "none");
+    let is_json = header(&request, "Content-Type").is_some_and(|t| t.to_ascii_lowercase().starts_with("application/json"));
+    let (status, kind, answer) = if from_page {
+        (403, "text/plain; charset=utf-8", "Web pages cannot use this.".to_string())
+    } else if path == "/hook" {
+        (200, "text/plain; charset=utf-8", hook::HELP.replace("__PORT__", &port().to_string()))
+    } else {
+        let result = match method {
+            Method::Get => Ok(glance(app)),
+            Method::Post if !is_json => Err("Send JSON, with the header Content-Type: application/json. GET /hook explains how.".to_string()),
+            Method::Post => {
+                let mut body = Vec::new();
+                let _ = request.as_reader().take(16 * 1024).read_to_end(&mut body);
+                serde_json::from_slice(&body).map_err(|e| format!("That is not JSON: {e}")).and_then(|input| app.reports.lock().unwrap().take(&input, hook::now_ms()))
+            }
+            _ => Err("Use GET or POST.".to_string()),
+        };
+        match result {
+            Ok(value) => (200, "application/json", value.to_string()),
+            Err(message) => (400, "application/json", json!({ "error": message }).to_string()),
+        }
+    };
+    let _ = request.respond(Response::from_string(answer).with_status_code(status).with_header(Header::from_bytes("Content-Type", kind).unwrap()));
+}
+
+/// The short answer for tools: who is at work, how busy the PC is, and which limits are passed.
+fn glance(app: &App) -> Value {
+    let team = team(app);
+    let agents: Vec<Value> = ["agents", "reported"].iter().flat_map(|list| team[list].as_array().cloned().unwrap_or_default()).filter(|a| a["k"] != "done").map(|a| json!({ "name": a["name"], "doing": a["w"], "state": a["k"], "folder": a.get("cwd").or(a.get("folder")) })).collect();
+    let mut answer = app.glance.lock().unwrap().clone();
+    if answer.is_null() {
+        answer = json!({});
+    }
+    answer["agents"] = json!(agents);
+    answer["limits"] = app.settings.lock().unwrap()["limits"].clone();
+    answer
+}
+
+fn team(app: &App) -> Value {
+    let mut team = app.team.lock().unwrap().read();
+    let (mut others, handed) = app.chats.lock().unwrap().read();
+    others.extend(app.reports.lock().unwrap().show(hook::now_ms()));
+    team["reported"] = json!(others);
+    if let Some(hands) = team["hands"].as_array_mut() {
+        hands.extend(handed);
+        hands.sort_by_key(|h| h["ts"].as_i64());
+    }
+    team
+}
+
+/// Checks the person's limits against what was just measured.
+fn check_limits(app: &App, pc: &Value, sensors: &Value, team: &Value, docker: &docker::Snapshot, usage: &[Value]) -> Vec<Value> {
+    let number = |v: &Value| v.as_f64().unwrap_or(0.0);
+    let cpu = {
+        let mut load = app.load.lock().unwrap();
+        load.push_back((Instant::now(), number(&pc["cpu"])));
+        while load.len() > 1 && load.front().is_some_and(|(at, _)| at.elapsed() > Duration::from_secs(60)) {
+            load.pop_front();
+        }
+        load.iter().map(|(_, n)| n).sum::<f64>() / load.len() as f64
+    };
+    let open = |list: &Value| list.as_array().into_iter().flatten().filter(|a| a["k"] != "done").count();
+    let others = pc["agents"].as_array().into_iter().flatten().filter(|a| a["kind"] != "Claude").count();
+    let now = settings::Now {
+        cpu,
+        memory: 100.0 * number(&pc["memory_used"]) / number(&pc["memory_total"]).max(1.0),
+        drives: pc["drives"].as_array().into_iter().flatten().map(|d| (d["name"].as_str().unwrap_or("").to_string(), 100.0 * (1.0 - number(&d["free"]) / number(&d["total"]).max(1.0)))).collect(),
+        card: sensors["card"]["temp"].as_f64(),
+        agents: open(&team["agents"]) + open(&team["reported"]) + others,
+        containers: docker.containers.iter().filter(|c| c.running).count(),
+        usage: usage.iter().map(|u| (u["name"].as_str().unwrap_or("").to_string(), number(&u["used"]))).collect(),
+    };
+    let passed = settings::passed(&app.settings.lock().unwrap(), &now);
+    *app.glance.lock().unwrap() = json!({ "pc": { "cpu": now.cpu.round(), "memory": now.memory.round(), "card_temp": now.card, "containers": now.containers, "agents": now.agents }, "usage": usage, "passed": passed });
+    passed
+}
+
+fn state(app: &App) -> Value {
+    let docker = app.docker.lock().unwrap().clone();
+    let list = projects::recent(app);
+    let folders: Vec<(String, String)> = list.projects.iter().map(|p| (p.name.clone(), p.path.clone())).collect();
+    let mut pc = app.system.lock().unwrap().read(&folders);
+    let chatgpt = {
+        let mut chats = app.chats.lock().unwrap();
+        let programs = pc["agents"].as_array().into_iter().flatten().filter(|a| a["kind"] == "Codex");
+        chats.follow(programs.filter_map(|a| a["minutes"].as_f64()).map(|m| hook::now_ms() - ((m + 1.0) * 60_000.0) as i64).min());
+        chats.installed()
+    };
+    // Its chats are shown one by one. The programs behind them would only be there twice.
+    if let Some(agents) = pc["agents"].as_array_mut().filter(|_| chatgpt) {
+        agents.retain(|a| a["kind"] != "Codex");
+    }
+    let claude = pc["agents"].as_array().into_iter().flatten().filter(|a| a["kind"] == "Claude");
+    let pids = claude.filter_map(|a| a["id"].as_u64()).map(|id| id as u32).collect();
+    let claude = {
+        let mut team = app.team.lock().unwrap();
+        team.follow(pids);
+        team.installed()
+    };
+    let team = team(app);
+    let sensors = app.sensors.lock().unwrap().clone();
+    let usage = app.reports.lock().unwrap().usage(hook::now_ms());
+    let passed = check_limits(app, &pc, &sensors, &team, &docker, &usage);
+    let settings = app.settings.lock().unwrap().clone();
+    json!({ "settings": settings, "passed": passed, "usage": usage, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
+        "roots": list.roots, "setup": setup::needed(&app.workspace), "by_hand": setup::by_hand(&app.workspace), "claude": claude || chatgpt })
+}
+
+pub fn text<'a>(input: &'a Value, key: &str) -> Result<&'a str, String> {
+    input[key].as_str().filter(|s| !s.is_empty()).ok_or_else(|| format!("Missing: {key}"))
+}
+
+/// With a dev.ps1, Docker actions go through it, so the window and the command line agree.
+fn dev(app: &App, args: &[&str]) -> Result<Value, String> {
+    let shell = if cfg!(windows) { "powershell" } else { "pwsh" };
+    let output = quiet(shell)
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(app.workspace.join("dev.ps1"))
+        .args(args)
+        .output()
+        .map_err(|e| format!("Could not run dev.ps1: {e}"))?;
+    let message = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    let message = message.trim().to_string();
+    if output.status.success() { Ok(json!({ "message": message })) } else { Err(message) }
+}
+
+fn run_docker(app: &App, input: &Value) -> Result<Value, String> {
+    let action = text(input, "action")?;
+    let script = app.workspace.join("dev.ps1").exists();
+    if action == "quiet" {
+        let result = if script { dev(app, &["quiet"]) } else { docker::act(action, "", "").map(|m| json!({ "message": m })) };
+        app.docker_changed.store(true, Ordering::Relaxed);
+        return result;
+    }
+    if !["up", "only", "down"].contains(&action) {
+        return Err("Unknown action".into());
+    }
+    // By folder, because two projects can have the same name.
+    let found = projects::find(app, text(input, "path")?)?;
+    let name = found.name.as_str();
+    let Some(project) = found.docker else {
+        return Err(format!("{name} has no Docker setup"));
+    };
+    let result = if script { dev(app, &[action, name]) } else { docker::act(action, &project, name).map(|m| json!({ "message": m })) };
+    app.docker_changed.store(true, Ordering::Relaxed);
+    result
+}
+
+fn create(app: &App, input: &Value) -> Result<Value, String> {
+    let slug = |s: &str| !s.is_empty() && !s.starts_with('-') && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !app.workspace.join("dev.ps1").exists() {
+        let name = text(input, "name")?;
+        if !slug(name) {
+            return Err("Use lowercase letters, numbers and hyphens".into());
+        }
+        let result = projects::create(app, name, input);
+        *app.projects.lock().unwrap() = None;
+        return result;
+    }
+    let (name, area, kind) = (text(input, "name")?, text(input, "area")?, text(input, "type")?);
+    if !slug(name) || !slug(area) || !slug(kind) {
+        return Err("Use lowercase letters, numbers and hyphens".into());
+    }
+    let mut args = vec!["new", name, "-Type", kind, "-Area", area];
+    if area == "clients" {
+        let client = text(input, "client").map_err(|_| "Which client is it for?".to_string())?;
+        if !slug(client) {
+            return Err("Client: use lowercase letters, numbers and hyphens".into());
+        }
+        args.extend(["-Client", client]);
+    }
+    let result = dev(app, &args);
+    *app.projects.lock().unwrap() = None;
+    result
+}
+
+fn open(app: &App, input: &Value) -> Result<Value, String> {
+    let project = projects::find(app, text(input, "path")?)?;
+    desktop::open(Path::new(&project.path), text(input, "with")?)?;
+    Ok(json!({ "message": "" }))
+}

@@ -1,0 +1,36 @@
+name: __NAME__
+
+# For work on this PC only: the site answers no other computer, and these are not real passwords.
+services:
+  db:
+    image: mariadb:lts
+    restart: "no"
+    mem_limit: 1g
+    cpus: 1
+    environment:
+      MARIADB_DATABASE: wp
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes: [db_data:/var/lib/mysql]
+
+  wp:
+    image: wordpress:php8.2-apache
+    restart: "no"
+    mem_limit: 1g
+    cpus: 2
+    depends_on: [db]
+    ports: ["127.0.0.1:__PORT__:80"]
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WORDPRESS_DB_NAME: wp
+      WORDPRESS_DEBUG: "1"
+    volumes:
+      - wp_data:/var/www/html
+      - ./:/var/www/html/wp-content/plugins/__NAME__
+
+volumes:
+  db_data:
+  wp_data:

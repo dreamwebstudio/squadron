@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+share/Read[[:space:]]me[[:space:]]first.txt text eol=crlf
+*.ico binary
+*.res binary
+*.png binary
+*.jpg binary

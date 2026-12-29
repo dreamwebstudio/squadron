@@ -1,0 +1,25 @@
+[package]
+name = "squadron"
+version = "1.0.0"
+edition = "2021"
+description = "See your AI coding agents, your projects and your computer in one window."
+license = "MIT"
+repository = "https://github.com/dreamwebstudio/squadron"
+readme = "README.md"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sysinfo = "0.33"
+tiny_http = "0.12"
+
+[features]
+# The copy for other people. "Package Squadron.cmd" uses it.
+share = []
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
