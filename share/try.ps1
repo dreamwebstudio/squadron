@@ -25,6 +25,7 @@ foreach ($i in 1..40) { if ((Get-Code "$at/hook") -eq '200') { break }; Start-Sl
 $file = "$env:APPDATA\Squadron\running.txt"
 $script:token = ([IO.File]::ReadAllText($file) -split ' ')[1]
 $rules = @((Get-Acl $file).Access)
+$rules | ForEach-Object { "  may open it: $($_.IdentityReference) $($_.FileSystemRights)" }
 Test-That ($rules.Count -eq 1 -and -not $rules[0].IsInherited) 'keeps its token to this person'
 Test-That (Send-Ask '/api/state').setup 'opens with the setup wizard'
 Test-That ((ConvertTo-Json (Send-Ask '/api/setup') -Depth 8) -match 'shop') 'finds the projects'

@@ -127,3 +127,46 @@ pub fn open(path: &Path, with: &str) -> Result<(), String> {
     };
     done.map_err(|e| format!("Could not open it: {e}"))
 }
+
+/// A new file that only its owner can open, whatever the folder allows.
+#[cfg(unix)]
+pub fn private_file(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)
+}
+
+#[cfg(windows)]
+pub fn private_file(path: &Path) -> std::io::Result<std::fs::File> {
+    use std::ffi::c_void;
+    use std::os::windows::{ffi::OsStrExt, io::FromRawHandle};
+    #[repr(C)]
+    struct Attributes {
+        size: u32,
+        rules: *mut c_void,
+        inherit: i32,
+    }
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn ConvertStringSecurityDescriptorToSecurityDescriptorW(text: *const u16, revision: u32, rules: *mut *mut c_void, size: *mut u32) -> i32;
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateFileW(name: *const u16, access: u32, share: u32, attributes: *const Attributes, how: u32, flags: u32, template: *mut c_void) -> *mut c_void;
+        fn LocalFree(memory: *mut c_void) -> *mut c_void;
+    }
+    // P: nothing from the folder. FA: everything. OW: the owner of the file.
+    let text: Vec<u16> = "D:P(A;;FA;;;OW)\0".encode_utf16().collect();
+    let name: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    let mut rules = std::ptr::null_mut();
+    unsafe {
+        if ConvertStringSecurityDescriptorToSecurityDescriptorW(text.as_ptr(), 1, &mut rules, std::ptr::null_mut()) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let attributes = Attributes { size: std::mem::size_of::<Attributes>() as u32, rules, inherit: 0 };
+        // GENERIC_WRITE, shared with nobody, CREATE_NEW, FILE_ATTRIBUTE_NORMAL
+        let file = CreateFileW(name.as_ptr(), 0x4000_0000, 0, &attributes, 1, 0x80, std::ptr::null_mut());
+        let error = std::io::Error::last_os_error();
+        LocalFree(rules);
+        if file as isize == -1 { Err(error) } else { Ok(std::fs::File::from_raw_handle(file)) }
+    }
+}

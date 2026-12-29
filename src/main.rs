@@ -126,19 +126,7 @@ fn leave_token(workspace: &Path, token: &str) {
     let file = workspace.join(RUNNING);
     let _ = std::fs::create_dir_all(workspace);
     let _ = std::fs::remove_file(&file);
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    // Nobody else can open the file while this is set.
-    #[cfg(windows)]
-    std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
-    let Ok(mut out) = options.open(&file) else { return };
-    // Settings may be kept in a folder that others can open. *S-1-3-4 is what Windows calls the owner of a file.
-    #[cfg(windows)]
-    if !quiet(desktop::windows(r"System32\icacls.exe")).arg(&file).args(["/inheritance:r", "/grant:r", "*S-1-3-4:F"]).output().is_ok_and(|o| o.status.success()) {
-        return;
-    }
+    let Ok(mut out) = desktop::private_file(&file) else { return };
     let _ = write!(out, "{} {token}", port());
 }
 
