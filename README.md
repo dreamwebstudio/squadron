@@ -5,15 +5,18 @@
 
 ![The Overview screen: agents at work in the middle, the projects they work on around them](docs/overview.jpg)
 
-**Squadron shows your agents. It does not manage them.** It is the visual layer between you, your AI agents and your computer. You keep working with your agents where you always do. Squadron shows what they are doing, how your computer is coping, and how much room is left for more.
-
-It answers three questions at a glance:
+**Push yourself and your computer further, and see what that takes.** Squadron shows how your AI agents and your hardware work together, live. You learn what is really going on, where the limit is, and what to change to get past it.
 
 - **What is going on?** Who is working, on what, how far along, and who waits for you.
-- **Where is my computer at?** Processor, memory, graphics card, drives, containers, and what is using them.
-- **What is my capacity?** Whether there is room for another agent, or you are close to a limit you set.
+- **What does it ask of my computer?** Processor, memory, graphics card, drives and containers, next to the agents that are at work.
+- **How far can I go?** Whether there is room for another agent, or you are close to a limit you set.
+- **What should I improve?** If memory is full while the processor has little to do, you know which upgrade helps, or which app or habit to change first.
+
+**It shows your agents. It does not manage them.** Squadron is the visual layer between you, your agents and your computer. You keep working with your agents where you always do.
 
 It is small, free and open source, and it runs on your own computer with no account and no sign-in.
+
+> **Still in the making.** Squadron works today, and there is more to come. Expect things to change, and [tell us](https://github.com/dreamwebstudio/squadron/issues) what would help you.
 
 ## What you see
 
@@ -77,13 +80,10 @@ Squadron is one program with a web page inside it. The program reads, the page d
 
 ```mermaid
 flowchart LR
-  subgraph Your computer
-    A[Claude Code<br>session files] -->|read only| S
-    B[ChatGPT / Codex<br>chat files] -->|read only| S
-    C[Other tools] -->|POST /api/hook| S
-    D[System, graphics card,<br>fans, Docker, git] --> S
-    S[Squadron<br>Rust, 127.0.0.1:8199] <-->|JSON, with a token| W[The window<br>HTML, CSS, canvas]
-  end
+  A[Claude Code and ChatGPT files] -->|read only| S
+  B[Computer, Docker, git] --> S
+  C[Other tools] -->|/api/hook| S
+  S[Squadron, in Rust] <-->|JSON| W[The window]
 ```
 
 1. **Start.** Squadron takes port 8199, or the next free one, on `127.0.0.1` only. It opens a browser window without tabs (Edge, Chrome, Chromium or Brave), or your usual browser if there is none. Starting it again shows the window of the one that already runs.

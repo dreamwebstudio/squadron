@@ -1,4 +1,4 @@
-See your AI coding agents, your projects and your computer in one window. It shows what is going on and how much room your computer has left. It does not manage your agents. It runs on your own computer, with no account and no sign-in.
+See your AI coding agents, your projects and your computer in one window. It shows how your agents use your hardware, so you know what is going on, how far you can go and what to improve. It does not manage your agents. Squadron is still in the making, and more is to come. It runs on your own computer, with no account and no sign-in.
 
 | Your computer | File |
 |---|---|
