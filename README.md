@@ -23,10 +23,11 @@ It is small, free and open source, and it runs on your own computer with no acco
 - **Every agent.** What each Claude Code session and ChatGPT (Codex) chat is doing right now, with its helpers around it and the work they hand to each other.
 - **How far along they are.** If an agent keeps a checklist, a ring around it fills up as it ticks things off. Squadron never guesses a percentage.
 - **When you are needed.** Amber means an agent waits for you. Red means something is wrong.
+- **How much of your plan is gone.** The top bar shows Claude and ChatGPT with a ring around each logo. Click one for its weekly and 5 hour limits, and when they start again. They come from what those tools already save on your computer, so looking costs nothing.
 - **Your computer.** Processor, memory, graphics card, drives, fans, and which app is using it all.
 - **Each agent's share.** How much processor and memory every agent uses, with the tests, builds and other programs it started.
 - **Room for more.** About how many more agents fit, and what runs out first. It counts with what your agents really used, and says nothing until it has measured enough.
-- **Your limits.** Choose when to be told: processor, memory, drives, graphics card heat, number of agents or containers, and AI usage that a tool reports. Limits only tell you. Nothing is ever stopped.
+- **Your limits.** Choose when to be told: processor, memory, drives, graphics card heat, number of agents or containers, and AI usage. Limits only tell you. Nothing is ever stopped.
 - **Your projects.** All your project folders in one list, with who is at work in each. Press `Ctrl K` to jump to one.
 - **Anything else you connect.** Any script or AI tool can show up as an agent by [sending a small report](docs/GUIDE.md#connect-other-tools).
 
@@ -72,6 +73,7 @@ A short setup wizard opens. Pick a look, choose whether agents should keep check
 
 - Squadron runs on your computer and answers only that computer. Nothing about you, your projects or your agents is sent anywhere.
 - It reads the session files that Claude Code and ChatGPT already keep on your computer. It never opens key files, and hides anything that looks like a password or key.
+- For your usage limits it reads `~/.claude.json`, where Claude Code saves them. That file also holds account details and settings. Squadron takes only the usage numbers from it, and never shows, saves or sends the rest.
 - It changes your agents' files only after you say yes, and shows which ones first.
 - The one thing it gets from the internet is its font, from Google Fonts.
 - It stops by itself about three minutes after you close the window.
@@ -106,6 +108,8 @@ flowchart LR
 
 **ChatGPT (Codex)** writes its chats to `~/.codex/sessions`, from its desktop app, VS Code or a terminal. They are followed the same way.
 
+**Usage limits** come from the copy that Claude Code saves in `~/.claude.json`, and from what ChatGPT writes next to each answer in its chats. Squadron asks no server for them, so a number is as fresh as the last time the tool saved it. The details say when that was. The Claude desktop app does not save its number where other programs can read it, so Squadron says it is not available. Neither file is documented by its maker: if one changes, the limit disappears instead of being guessed.
+
 **Progress** comes from the checklist an agent keeps with its own task tool (`TaskCreate`, `TodoWrite`, `update_plan`). Squadron counts what is ticked off. Without a checklist there is no percentage. 
 
 Many agents make a list by themselves. **Checklists** in Settings can also add [a short note](src/agents.md) that asks them to, and turns on Claude Code's list tool. This is the only part that asks something of an agent, so it is off until you choose it. In 103 Claude Code sessions on one PC, lists were about 0.5% of the text the agents wrote, and 1.4% of their replies did nothing but update a list. The note now asks them to avoid those replies.
@@ -122,6 +126,7 @@ Many agents make a list by themselves. **Checklists** in Settings can also add [
 | NVIDIA graphics card | `nvidia-smi` | Every 10 seconds |
 | Fans, processor temperature | `hwmon` on Linux, LibreHardwareMonitor on Windows if it runs | Every 4 seconds |
 | Containers, and their load | The `docker` command | Every 10 and 30 seconds |
+| Usage limits | `~/.claude.json` and `~/.codex/sessions` | Every 10 seconds, only if they changed |
 | Project folders | Your chosen folders and their `.git` | Every 20 seconds |
 
 The graphics card, fans and Docker are only read while the window is open.
@@ -233,4 +238,4 @@ Ideas, bug reports and code are welcome. Start with [CONTRIBUTING.md](CONTRIBUTI
 
 [MIT](LICENSE). Made by DreamWeb Studio. Use it, change it and share it, as long as the license stays with it.
 
-Squadron is an independent project. It is not made or endorsed by Anthropic, OpenAI, Google or Docker.
+Squadron is an independent project. It is not made or endorsed by Anthropic, OpenAI, Google or Docker. Their names and logos belong to them.

@@ -1,11 +1,13 @@
 See your AI coding agents, your projects and your computer in one window. It shows how your agents use your hardware, so you know what is going on, how far you can go and what to improve. It does not manage your agents. Squadron is still in the making, and more is to come. It runs on your own computer, with no account and no sign-in.
 
-**New in 1.1**
+**New in 1.2**
 
-- **Room for more:** about how many more agents fit on your computer, and what runs out first. It comes from what your agents really used, and shows after 15 minutes of agent work.
-- **Each agent's share:** the processor and memory of every agent, with the builds, tests and other programs it started. There is a new list of them on This PC.
-- **Better processor numbers on Windows:** Windows can miss up to half of a program's work. Squadron now counts it fully.
-- **It only watches:** setup no longer suggests changing your agents. Checklists, which give a percentage, are a choice, and the note that asks for them is lighter.
+- **Your usage limits:** the top bar shows Claude and ChatGPT, with a ring around each logo for how much of the plan is used. Click one for its 5 hour and weekly limits, and when they start again.
+- **It costs nothing to look:** the numbers come from what Claude Code and ChatGPT already save on your computer. Squadron asks no server and uses no tokens. From Claude Code's file it takes only the usage numbers.
+- **A warning in time:** the ring turns red at 80%. Choose your own limit in Settings.
+- **A tidier top bar:** the search sits next to the title and makes room when the window gets narrow.
+
+The Claude desktop app does not share its number, so Squadron says it is not available.
 
 To update, open the new version the same way as the first time. Your settings stay.
 

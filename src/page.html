@@ -156,7 +156,7 @@ td .quick { display: flex; align-items: center; justify-content: flex-end; gap: 
 input[type=range] { appearance: none; width: 100%; min-height: 0; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; } input[type=range]::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(var(--a), var(--a)) 0 / var(--at, 50%) 100% no-repeat, rgba(var(--tint), .16); } input[type=range]::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; margin-top: -6px; border-radius: 50%; border: 2.5px solid var(--a); background: rgb(var(--ground)); }
 .switch { appearance: none; position: relative; width: 38px !important; height: 22px; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 6px !important; background: rgba(var(--tint), .18) !important; cursor: pointer; transition: background .1s; } .switch::before { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 4px; background: #fff; transition: translate .12s; } .switch:checked { background: var(--grad) !important; } .switch:checked::before { translate: 16px; }
 .code { padding: 11px 13px; border: 1px solid var(--line); border-radius: 6px; background: rgba(var(--ground), .6); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; user-select: all; margin-top: 12px; }
-#status.less1 .extra, #status.less2 button > i, #status.less3 .dup, #status.less4 .use, #status.less5 #ticker, #status.less6 .drive ~ .drive, #status.less7 .drive { display: none !important; } #status .alert { color: var(--ink); font-weight: 570; } #status .alert b { color: inherit; }
+#status.less1 .extra, #status.less2 button > i, #status.less3 .dup, #status.less5 #ticker, #status.less6 .drive ~ .drive, #status.less7 .drive { display: none !important; } #status .alert { color: var(--ink); font-weight: 570; } #status .alert b { color: inherit; }
 
 /* Choosing folders: a step of the wizard, and Folders later on */
 .wizard :is(#bar, #head, #deck, #status, #frame, #inspect) { visibility: hidden; }
@@ -319,6 +319,23 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
   .board #inspect { inset: 60px 8px 70px; width: auto; } #agents #side { width: auto; justify-self: stretch; margin: 8px; } #docks { padding-right: 8px; } #dock { padding-inline: 8px; } #toast { bottom: 74px; }
 }
 @media (min-width: 641px) and (max-width: 760px) { body { grid-template-columns: 70px minmax(0, 1fr); } #screens, #foot { padding-inline: 5px; } .board :is(#screens, #foot) button { font-size: 11.5px; } }
+/* The top bar is solid: the title, the search next to it, then how much of each plan is gone. Only the search gives way when the window gets narrow. */
+#head { grid-template-columns: auto minmax(38px, 1fr) auto !important; } #title { min-width: 100px; white-space: nowrap; } #ask { width: 100%; max-width: 440px; overflow: hidden; } #ask span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #ask kbd { margin-left: auto; }
+.board #head, .board #brand { background: var(--plate) !important; border-bottom: 1px solid var(--edge) !important; } .board #brand { height: 60px; }
+#right { justify-self: end; display: flex; align-items: center; gap: 12px; } .board #new { min-height: 38px; border-radius: 9px; }
+/* One box, as high as the search and the button beside it */
+#plans { display: flex; height: 38px; border: 1px solid var(--edge); border-radius: 9px; background: var(--glass); overflow: hidden; } #plans:empty { display: none; }
+.plan { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; transition: background .1s; } .plan + .plan { border-left: 1px solid var(--edge); } .plan:hover, .plan[aria-expanded=true] { background: color-mix(in srgb, var(--plate) 86%, rgb(var(--glow))); } .plan:focus-visible { outline-offset: -2px; }
+.ring { position: relative; flex: none; display: grid; place-items: center; width: 30px; height: 30px; } .ring > svg:first-child { position: absolute; inset: 0; rotate: -90deg; } .ring circle { stroke: rgba(var(--glow), .16); } .ring .used { stroke: var(--ink); } .over .ring .used { stroke: var(--bad); }
+.logo { flex: none; width: 20px; height: 20px; color: var(--ink); } .ring .logo { width: 16px; height: 16px; } b.logo { display: grid; place-items: center; font-size: 13px; } .plan em { font-style: normal; font-size: 13.5px; font-weight: 600; } .plan.over em { color: var(--bad); }
+#plan { position: fixed; z-index: 8; width: min(320px, 100vw - 16px); max-height: calc(100vh - 76px); overflow: auto; border: 1px solid var(--edge); border-radius: 12px; background: var(--plate); } #plan[hidden] { display: none; }
+#plan header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; } #plan h3 { font-size: 16px; font-weight: 650; }
+.cap { padding: 9px 16px; } .cap span { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } .cap b { font-weight: 650; } .cap small { display: block; font-size: 13px; line-height: 1.4; color: var(--soft); } .cap.over b { color: var(--bad); }
+.cap i { display: block; height: 5px; margin: 7px 0 6px; border-radius: 3px; background: rgba(var(--glow), .14); overflow: hidden; } .cap i::before { content: ""; display: block; width: var(--w); height: 100%; border-radius: 3px; background: var(--ink); } .cap.over i::before { background: var(--bad); }
+#plan footer { margin-top: 6px; padding: 11px 16px 14px; border-top: 1px solid var(--hair); } #plan footer p { margin-bottom: 10px; font-size: 13px; line-height: 1.4; color: var(--soft); }
+@media (max-width: 1000px) { #plans:has(:nth-child(3)) em { display: none; } #plans:has(:nth-child(3)) .plan { padding: 0 6px; } }
+@media (max-width: 780px) { #new span { display: none; } #new { width: 38px; padding: 0; } }
+@media (max-width: 640px) { #head { grid-template-columns: minmax(0, 1fr) auto 38px 38px !important; gap: 8px !important; } #right { display: contents; } #plans { order: 1; } #ask { order: 2; } #new { order: 3; } .board :is(#ask, #new) { width: 38px; height: 38px; min-height: 0; border-radius: 9px; } #title { min-width: 0; } .plan { padding: 0 5px; } .plan em { display: none; } }
 /* An agent's checklist: one thin piece for each step, and the share that is finished */
 .steps { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); } .steps i { display: flex; flex: 0 1 96px; gap: 2px; min-width: 0; } .steps u { flex: 1 1 0; min-width: 1px; height: 3px; border-radius: 2px; background: rgba(var(--tint), .2); transition: background .25s; } .steps .done { background: var(--fin); } .steps .now { background: var(--go); }
 #core .far { font-size: 12.5px; line-height: 1.2; color: var(--soft); } .far b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; } .node .far { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--soft); } #core:has(.far:not([hidden])) .kind { display: none; } #core .use { font-size: 12px; line-height: 1.2; color: var(--soft); font-variant-numeric: tabular-nums; } #core.small .use { display: none; } #core.small .far { font-size: 0; } #core.small .far b { font-size: 13px; }
@@ -361,7 +378,8 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
   <nav id="links" aria-label="Pinned projects"></nav>
   <nav id="foot" aria-label="Settings"></nav>
 </aside>
-<header id="head"><h2 id="title">Overview</h2><button id="ask" aria-label="Go to a project or run something"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>Search projects and actions</span><kbd>Ctrl K</kbd></button><button class="b main" id="new" aria-label="New project"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>New project</span></button></header>
+<header id="head"><h2 id="title">Overview</h2><button id="ask" aria-label="Go to a project or run something"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>Search projects and actions</span><kbd>Ctrl K</kbd></button><div id="right"><div id="plans" role="group" aria-label="Usage limits"></div><button class="b main" id="new" aria-label="New project"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>New project</span></button></div></header>
+<section id="plan" aria-label="Usage limits" hidden></section>
 <main id="deck">
   <div class="page" id="home">
     <div id="bridge"><div id="scene">
@@ -802,7 +820,7 @@ function render() {
   rail();
   const title = named(ui.screen); if ($("title").dataset.name !== title) decode($("title"), title);
   $("empty-why").textContent = data.claude ? "Start Claude Code, ChatGPT, Gemini or another coding agent on this PC and it appears here." : "Claude Code and ChatGPT have not been used on this PC yet. Once they run, you can follow each agent and its helpers here. Gemini, OpenCode and Aider show up too, with less detail.";
-  Bridge.run(ui.screen === "Overview"); document.body.classList.toggle("bridge", ui.screen === "Overview"); document.body.classList.toggle("starry", ui.screen === "Agents"); if ($("frame").plain !== (ui.screen === "This PC")) opening(); statusBar();
+  Bridge.run(ui.screen === "Overview"); document.body.classList.toggle("bridge", ui.screen === "Overview"); document.body.classList.toggle("starry", ui.screen === "Agents"); if ($("frame").plain !== (ui.screen === "This PC")) opening(); statusBar(); plans();
   // A closed drawer keeps its last words while it slides away
   $("inspect").classList.toggle("open", !!project); $("inspect").inert = !project; document.body.classList.toggle("drawn", !!project);
   if (project) draw("inspect", details(project));
@@ -820,6 +838,49 @@ function sidebar() {
 }
 
 const past = (n, key) => !!set.limits[key] && n >= set.limits[key], heat = (n, key) => past(n, key) ? "var(--bad)" : "var(--calm)";
+// When a limit starts again. A tool can also say it in its own words.
+const starts = u => { if (!u.resets_at) return u.resets || ""; const d = new Date(u.resets_at), left = d - Date.now(), time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); return d.toDateString() === new Date().toDateString() ? time : left < 6 * 864e5 ? `${d.toLocaleDateString([], { weekday: "short" })} ${time}` : d.toLocaleDateString([], { month: "short", day: "numeric" }); };
+// How old a number is, once that matters: it only changes when the tool saves a new one.
+const aged = u => { const m = Math.floor((Date.now() - u.last) / 60000); return m < 30 ? "" : m < 120 ? `${m} min ago` : m < 2880 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} days ago`; };
+const until = t => { const m = Math.max(1, Math.round((t - Date.now()) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.round(m / 1440)} days`; };
+// The tools' own logos
+const LOGOS = { Claude: ["#D97757", "M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"], ChatGPT: ["currentColor", "M13.798 23.976a5.7 5.7 0 0 1-2.26-.456 6.1 6.1 0 0 1-1.903-1.27 5.7 5.7 0 0 1-1.88.311 5.75 5.75 0 0 1-2.95-.79 6.2 6.2 0 0 1-2.188-2.159q-.81-1.366-.809-3.045 0-.695.19-1.51a6.4 6.4 0 0 1-1.475-2.038A5.95 5.95 0 0 1 0 10.573Q0 9.278.547 8.08q.547-1.2 1.523-2.062a5.5 5.5 0 0 1 2.307-1.223A5.7 5.7 0 0 1 5.472 2.35 6.1 6.1 0 0 1 7.565.623 5.8 5.8 0 0 1 10.206 0q1.19 0 2.26.456a6.1 6.1 0 0 1 1.903 1.27 5.7 5.7 0 0 1 1.88-.311q1.594 0 2.95.79a6 6 0 0 1 2.165 2.159q.832 1.366.832 3.045 0 .695-.19 1.51a6.3 6.3 0 0 1 1.475 2.062q.523 1.15.523 2.422a5.9 5.9 0 0 1-.547 2.493q-.547 1.2-1.546 2.086a5.4 5.4 0 0 1-2.284 1.199 5.56 5.56 0 0 1-1.118 2.445 5.9 5.9 0 0 1-2.07 1.727 5.8 5.8 0 0 1-2.64.623m-5.876-2.997q1.19 0 2.07-.504l4.472-2.589a.53.53 0 0 0 .238-.455v-2.062L8.945 18.7a.96.96 0 0 1-1.047 0l-4.496-2.613a.7.7 0 0 1-.024.168v.287q0 1.224.571 2.254a4.24 4.24 0 0 0 1.642 1.583q1.047.6 2.331.599m.238-3.908a.6.6 0 0 0 .262.072q.118 0 .238-.072l1.784-1.031-5.734-3.357q-.522-.312-.523-.935V6.545a4.3 4.3 0 0 0-1.903 1.63 4.25 4.25 0 0 0-.714 2.398q0 1.176.595 2.254.594 1.08 1.546 1.63zm5.638 5.323q1.26 0 2.284-.576a4.3 4.3 0 0 0 1.618-1.582q.595-1.008.595-2.254v-5.179a.47.47 0 0 0-.238-.431l-1.808-1.055v6.689q0 .624-.524.935l-4.496 2.613a4.3 4.3 0 0 0 2.57.84m.904-8.776v-3.26l-2.688-1.535-2.712 1.535v3.26l2.712 1.535zM7.756 5.97q0-.623.523-.935l4.496-2.613a4.3 4.3 0 0 0-2.569-.84q-1.26 0-2.284.576A4.3 4.3 0 0 0 6.304 3.74q-.57 1.008-.57 2.254v5.155q0 .287.237.455l1.785 1.055zM19.84 17.43a4.16 4.16 0 0 0 1.88-1.63 4.33 4.33 0 0 0 .713-2.397q0-1.176-.595-2.254-.594-1.08-1.546-1.63l-4.449-2.59q-.143-.096-.261-.072a.46.46 0 0 0-.238.072L13.56 7.936l5.758 3.38a.9.9 0 0 1 .38.384q.143.216.143.528zM15.059 5.25q.524-.335 1.047 0l4.52 2.662V7.48q0-1.15-.57-2.181A4.14 4.14 0 0 0 18.46 3.62q-1.023-.623-2.379-.623-1.19 0-2.07.503L9.54 6.09a.53.53 0 0 0-.238.455v2.062z"] };
+const logo = name => LOGOS[name] ? `<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="${LOGOS[name][0]}" d="${LOGOS[name][1]}"/></svg>` : `<b class="logo" aria-hidden="true">${esc([...name][0].toUpperCase())}</b>`;
+// The Claude app signs in by itself, maybe to another account, and saves its number nowhere. Saying so keeps the other number from looking like the total.
+const claudeApp = () => crew.some(a => a.agent !== "ChatGPT" && a.app === "Desktop app" && a.k !== "done");
+let plan = "";
+// One entry for each tool, with all its limits
+function tools() {
+  const found = new Map(), brand = name => /^claude\b/i.test(name) ? "Claude" : /^(chatgpt|codex)\b/i.test(name) ? "ChatGPT" : name;
+  const at = name => { const key = brand(name); if (!found.has(key)) found.set(key, { name: key, limits: [], fresh: [] }); return found.get(key); };
+  for (const u of data.usage) at(u.tool || u.name).limits.push(u);
+  for (const name of data.fresh) at(name).fresh.push(name);
+  if (claudeApp()) at("Claude");
+  return [...found.values()];
+}
+// The ring shows the limit that is closest to full, as that one stops the work first.
+function plans() {
+  const all = tools(), full = x => Math.max(0, ...x.limits.map(u => u.used));
+  draw("plans", all.slice(0, 4).map(x => { const used = full(x), known = x.limits.length > 0, over = known && past(used, "usage"), say = known ? `${Math.round(used)}% used` : "no number yet";
+    return `<button class="plan ${over ? "over" : ""}" data-plan="${esc(x.name)}" data-key="plan:${esc(x.name)}" aria-haspopup="dialog" aria-expanded="${plan === x.name}" aria-label="${esc(x.name)}, ${say}. Show its limits" title="${esc(x.name)}, ${say}"><span class="ring"><svg viewBox="0 0 40 40" fill="none" stroke-width="3" aria-hidden="true"><circle cx="20" cy="20" r="18"/>${used > 0 ? `<circle class="used" cx="20" cy="20" r="18" pathLength="100" stroke-dasharray="${Math.max(1.5, used).toFixed(1)} 100"/>` : ""}</svg>${logo(x.name)}</span><em class="num">${known ? Math.round(used) + "%" : "–"}</em></button>`; }).join(""));
+  const x = all.find(x => x.name === plan); if (!x) return showPlan("");
+  const last = x.limits.length ? Math.max(...x.limits.map(u => u.last)) : 0, when = last && (aged({ last }) || "just now");
+  const row = u => `<div class="cap ${past(u.used, "usage") ? "over" : ""}"><span>${esc(u.window ? upper(u.window) : u.name)}<b class="num">${Math.round(u.used)}%</b></span><i style="--w:${Math.max(u.used > 0 ? 1 : 0, Math.min(100, u.used)).toFixed(0)}%"></i>${starts(u) ? `<small>Resets ${esc(starts(u))}${u.resets_at ? `, in ${until(u.resets_at)}` : ""}</small>` : ""}</div>`;
+  const note = (name, text) => `<div class="cap"><span>${esc(name)}</span><small>${text}</small></div>`;
+  draw("plan", `<header>${logo(x.name)}<h3>${esc(x.name)}</h3></header>${x.limits.map(row).join("")}${x.fresh.map(name => note(upper(name.replace(x.name, "").trim() || name), "Started again. The new number shows after the next answer.")).join("")}${x.name === "Claude" && claudeApp() ? note("Claude desktop app", "Not available. The app does not share its number, and it can be on another account than the one above. The app itself shows it.") : ""}<footer>${last ? `<p>${x.name === "Claude" && x.limits.some(u => u.tool) ? `Saved ${when} by Claude Code, for the account VS Code and terminals use.` : x.limits.some(u => u.tool) ? `Saved ${when} by ${esc(x.name)}.` : `Reported ${when}.`}</p>` : ""}<button class="b" data-act="screen" data-value="Settings" data-key="plan-set">Set a warning</button></footer>`);
+  placePlan();
+}
+function showPlan(name) {
+  const was = plan; plan = name; $("plan").hidden = !name; if (was === name) return;
+  plans();
+}
+function placePlan() {
+  const box = $("plan"), at = plan && document.querySelector(`[data-plan="${CSS.escape(plan)}"]`)?.getBoundingClientRect(); if (!at) return;
+  box.style.left = Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, at.left + at.width / 2 - box.offsetWidth / 2)) + "px"; box.style.top = $("head").getBoundingClientRect().bottom + 6 + "px";
+}
+$("plans").addEventListener("click", event => { const at = event.target.closest("[data-plan]"); if (at) showPlan(plan === at.dataset.plan ? "" : at.dataset.plan); });
+document.addEventListener("click", event => { if (plan && !event.target.closest("#plans") && (!event.target.closest("#plan") || event.target.closest("[data-act]"))) showPlan(""); }, true);
+addEventListener("resize", placePlan);
 function statusBar() {
   const { pc, docker, sensors } = data, card = sensors?.card, memory = 100 * pc.memory_used / pc.memory_total, on = docker.containers.filter(c => c.running).length;
   const twice = key => ui.screen === "This PC" && (key === "cpu" || key === "memory");
@@ -827,7 +888,7 @@ function statusBar() {
   const h = [...data.team.hands].sort((a, b) => b.ts - a.ts)[0], did = h && { task: "gave a task to", report: "reported to", stop: "stopped", message: "told" }[h.type];
   // What a screen already shows large is not repeated down here
   const pcShown = ui.screen === "This PC", shown = pcShown || ui.screen === "Overview", over = data.passed.filter(p => !(shown && /^(CPU|Memory) /.test(p.text)));
-  draw("status", (over.length ? `<button class="alert" data-act="screen" data-value="Settings" data-key="s:over" title="${esc(over.map(p => p.text).join(", "))}">${icon("warn")}<b>${esc(over[0].text)}</b>${over.length > 1 ? `and ${over.length - 1} more` : ""}</button>` : "") + data.usage.slice(0, 2).map((u, i) => item("u" + i, esc(u.name), Math.round(u.used) + "%", u.used, "", "use", "usage").replace(`data-value="This PC"`, `data-value="Settings"`)).join("") + item("cpu", "CPU", `${Math.round(pc.cpu)}%`, pc.cpu, "", "dup") + item("memory", "Memory", `${Math.round(memory)}%`, memory, "", "dup")
+  draw("status", (over.length ? `<button class="alert" data-act="screen" data-value="Settings" data-key="s:over" title="${esc(over.map(p => p.text).join(", "))}">${icon("warn")}<b>${esc(over[0].text)}</b>${over.length > 1 ? `and ${over.length - 1} more` : ""}</button>` : "") + item("cpu", "CPU", `${Math.round(pc.cpu)}%`, pc.cpu, "", "dup") + item("memory", "Memory", `${Math.round(memory)}%`, memory, "", "dup")
     + (card && !pcShown ? item("graphics", "Graphics", `${Math.round(card.use || 0)}%`, card.use || 0, `<span class="extra">${[card.temp !== null && `${Math.round(card.temp)}°C`, card.fan !== null && (card.fan > 0 ? `fan ${Math.round(card.fan)}%` : "fan off")].filter(Boolean).join(", ")}</span>`) : "")
     + (pcShown ? [] : pc.drives).slice(0, 4).map(d => item("d" + esc(d.name), esc(d.name.replace(/\\$/, "")), bytes(d.free) + " free", 100 * (1 - d.free / d.total), "", "drive", "drive")).join("")
     + (docker.status === "missing" ? "" : item("docker", "Docker", docker.status === "checking" ? "checking" : docker.status !== "on" ? "off" : on || "on", null))
@@ -1352,7 +1413,7 @@ document.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && key === "k") { event.preventDefault(); $("palette").open ? $("palette").close() : ask(); }
   else if (ui.screen === "Agents" && /^Arrow(Left|Right)$/.test(event.key) && !event.target.closest?.("input, select, textarea, dialog")) { event.preventDefault(); Crew.step(event.key === "ArrowRight" ? 1 : -1); }
-  else if (event.key === "Escape" && !document.querySelector("dialog[open]")) { if (ui.open) { ui.open = null; render(); } else if (ui.screen === "Agents") Crew.escape(); }
+  else if (event.key === "Escape" && !document.querySelector("dialog[open]")) { if (plan) { const name = plan; showPlan(""); document.querySelector(`[data-plan="${CSS.escape(name)}"]`)?.focus(); } else if (ui.open) { ui.open = null; render(); } else if (ui.screen === "Agents") Crew.escape(); }
 });
 document.addEventListener("change", async event => {
   if (event.target.dataset.act !== "move") return;
@@ -1795,7 +1856,7 @@ const Settings = (() => {
   function now() {
     if (!box.firstChild) return paint();
     for (const [key, , , unit, , high] of ROWS) { const row = box.querySelector(`[data-row=${key}]`), v = current(key); row.querySelector(".now").textContent = v === null ? "None" : show(v, unit); row.style.setProperty("--now", v === null ? 0 : Math.min(100, 100 * v / Math.max(high, 1)).toFixed(0)); row.classList.toggle("over", data.passed.some(p => p.limit === key)); }
-    const html = data.usage.length ? data.usage.map(u => `<div class="meter"><span>${esc(u.name)}<em>${Math.round(u.used)}% used${u.resets ? `, resets ${esc(u.resets)}` : ""}</em></span><i style="--w:${Math.max(1, u.used)}%;--c:${heat(u.used, "usage")}"></i></div>`).join("") : `<p>No tool has reported a usage limit yet.</p>`;
+    const html = data.usage.length ? data.usage.map(u => `<div class="meter"><span>${esc(u.name)}<em>${Math.round(u.used)}% used${starts(u) ? `, resets ${esc(starts(u))}` : ""}</em></span><i style="--w:${Math.max(1, u.used)}%;--c:${heat(u.used, "usage")}"></i></div>`).join("") : `<p>No tool has reported a usage limit yet.</p>`;
     if (html !== seen) $("set-usage").innerHTML = seen = html;
   }
   const keep = () => { clearTimeout(timer); timer = setTimeout(async () => { try { await call("/api/settings", { theme: set.theme, limits: set.limits }); refresh(); } catch (error) { toast(error.message, true); } }, 250); };

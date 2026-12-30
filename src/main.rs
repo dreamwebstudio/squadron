@@ -15,6 +15,7 @@ mod docker;
 mod hook;
 #[cfg(all(any(windows, target_os = "linux"), feature = "share"))]
 mod install;
+mod limits;
 mod plan;
 mod projects;
 mod room;
@@ -66,6 +67,7 @@ pub struct App {
     pub settings: Mutex<Value>,
     /// What other tools said they are doing.
     reports: Mutex<hook::Reports>,
+    limits: Mutex<limits::Limits>,
     /// CPU over the last minute, and the last look at the PC, for tools that ask.
     load: Mutex<VecDeque<(Instant, f64)>>,
     glance: Mutex<Value>,
@@ -191,6 +193,7 @@ fn main() {
     let app = Arc::new(App {
         settings: Mutex::new(settings::read(&workspace)),
         reports: Mutex::default(),
+        limits: Mutex::new(limits::Limits::new()),
         load: Mutex::default(),
         glance: Mutex::default(),
         room: Mutex::new(room::Room::new(&workspace)),
@@ -494,10 +497,11 @@ fn state(app: &App) -> Value {
     };
     let team = team(app);
     let sensors = app.sensors.lock().unwrap().clone();
-    let usage = app.reports.lock().unwrap().usage(hook::now_ms());
+    let (mut usage, fresh) = app.limits.lock().unwrap().read(hook::now_ms());
+    usage.extend(app.reports.lock().unwrap().usage(hook::now_ms()));
     let (passed, room) = check_limits(app, &pc, &sensors, &team, &docker, &usage);
     let settings = app.settings.lock().unwrap().clone();
-    json!({ "settings": settings, "passed": passed, "room": room, "usage": usage, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
+    json!({ "settings": settings, "passed": passed, "room": room, "usage": usage, "fresh": fresh, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
         "roots": list.roots, "setup": setup::needed(&app.workspace), "by_hand": setup::by_hand(&app.workspace), "claude": claude || chatgpt })
 }
 
