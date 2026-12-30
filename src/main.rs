@@ -24,6 +24,7 @@ mod sessions;
 mod settings;
 mod setup;
 mod system;
+mod widgets;
 mod words;
 
 use serde_json::{json, Value};
@@ -212,6 +213,8 @@ fn main() {
     leave_token(&app.workspace, &app.token);
     docker::watch(app.clone());
     sensors::watch(app.clone());
+    #[cfg(windows)]
+    std::thread::spawn(widgets::refresh);
     std::thread::spawn({
         let app = app.clone();
         move || loop {
@@ -334,6 +337,7 @@ fn handle(app: &App, mut request: Request) {
         (Method::Post, "/api/test") => app.reports.lock().unwrap().take(&json!({ "id": "squadron-test", "name": "Test agent", "tool": "Test", "status": "working", "doing": "Saying hello", "minutes": 1 }), hook::now_ms()),
         (Method::Get, "/api/connect") => Ok(connect::read(port())),
         (Method::Post, "/api/connect") => connect::save(port()),
+        (Method::Post, "/api/widgets") => widgets::set(&input),
         (Method::Get, "/api/setup") => setup::read(app),
         (Method::Post, "/api/setup") => setup::save(app, &input),
         (Method::Post, "/api/setup/look") => setup::look(&input),
@@ -501,7 +505,7 @@ fn state(app: &App) -> Value {
     usage.extend(app.reports.lock().unwrap().usage(hook::now_ms()));
     let (passed, room) = check_limits(app, &pc, &sensors, &team, &docker, &usage);
     let settings = app.settings.lock().unwrap().clone();
-    json!({ "settings": settings, "passed": passed, "room": room, "usage": usage, "fresh": fresh, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
+    json!({ "settings": settings, "widgets": widgets::read(), "passed": passed, "room": room, "usage": usage, "fresh": fresh, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
         "roots": list.roots, "setup": setup::needed(&app.workspace), "by_hand": setup::by_hand(&app.workspace), "claude": claude || chatgpt })
 }
 

@@ -41,6 +41,7 @@ Squadron is one small Rust program with a web page inside. It opens that page in
 | `src/projects.rs`, `src/setup.rs` | Find and list projects |
 | `src/docker.rs`, `src/system.rs`, `src/sensors.rs` | Containers, the computer, temperatures and fans |
 | `src/connect.rs`, `src/agents.md` | Set up agents |
+| `widgets/`, `src/widgets.rs` | The desktop widgets for Windows, and turning them on and off. `widgets/build.ps1` builds them alone |
 | `src/desktop.rs`, `src/install.rs` | What differs between Windows, Linux and Mac, and installing |
 
 Things to keep:

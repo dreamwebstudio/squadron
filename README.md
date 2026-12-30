@@ -28,6 +28,7 @@ It is small, free and open source, and it runs on your own computer with no acco
 - **Each agent's share.** How much processor and memory every agent uses, with the tests, builds and other programs it started.
 - **Room for more.** About how many more agents fit, and what runs out first. It counts with what your agents really used, and says nothing until it has measured enough.
 - **Your limits.** Choose when to be told: processor, memory, drives, graphics card heat, number of agents or containers, and AI usage. Limits only tell you. Nothing is ever stopped.
+- **Desktop widgets, on Windows.** Your agents, usage limits, computer, drives, Docker and a clock, right on your desktop. Turn them on in Settings.
 - **Your projects.** All your project folders in one list, with who is at work in each. Press `Ctrl K` to jump to one.
 - **Anything else you connect.** Any script or AI tool can show up as an agent by [sending a small report](docs/GUIDE.md#connect-other-tools).
 
@@ -38,6 +39,8 @@ Gemini, OpenCode and Aider show up while they run, with less detail.
 **What it does not do:** Squadron never starts, stops, prompts or steers an agent, and never answers one for you. There are a few shortcuts for your projects: open one in VS Code, a terminal or its folder, make a new one, and start or stop its Docker containers.
 
 ![The Agents screen: one session with three helpers, each with its progress](docs/agents.jpg)
+
+![Seven desktop widgets: clock, agents, computer, drives, what is running, Claude Code and ChatGPT](docs/widgets.jpg)
 
 ![The This PC screen: processor, memory, graphics card, drives and fans](docs/this-pc.jpg)
 
@@ -76,13 +79,13 @@ A short setup wizard opens. Pick a look, choose whether agents should keep check
 - For your usage limits it reads `~/.claude.json`, where Claude Code saves them. That file also holds account details and settings. Squadron takes only the usage numbers from it, and never shows, saves or sends the rest.
 - It changes your agents' files only after you say yes, and shows which ones first.
 - The one thing it gets from the internet is its font, from Google Fonts.
-- It stops by itself about three minutes after you close the window.
+- It stops by itself about three minutes after you close the window. While the desktop widgets are on, it keeps running for them.
 
 More in the [guide](docs/GUIDE.md#what-it-reads-and-changes).
 
 ## How it works
 
-Squadron is one program with a web page inside it. The program reads, the page draws, and nothing else is installed or running.
+Squadron is one program with a web page inside it. The program reads, the page draws, and nothing else runs unless you turn on the desktop widgets.
 
 ```mermaid
 flowchart LR
@@ -95,7 +98,15 @@ flowchart LR
 1. **Start.** Squadron takes port 8199, or the next free one, on `127.0.0.1` only. It opens a browser window without tabs (Edge, Chrome, Chromium or Brave), or your usual browser if there is none. Starting it again shows the window of the one that already runs.
 2. **Read.** It gathers what is described below, each at its own pace.
 3. **Draw.** The window asks for the whole picture every 3 seconds while you use it, every 6 when another app is in front and every 30 when it is hidden. The Agents screen asks for its agents every 1.5 seconds.
-4. **Stop.** When the window has been closed for three minutes, Squadron ends itself. There is no background service and nothing starts with your computer.
+4. **Stop.** When the window has been closed for three minutes, Squadron ends itself. There is no background service, and nothing starts with your computer unless you ask the widgets to.
+
+### The desktop widgets
+
+They are a second small program for Windows, carried inside `Squadron.exe` and off until you turn them on. All widgets share that one program. It asks Squadron the same question as the window, every 3 seconds, and draws the answer. It reads nothing by itself and never goes online.
+
+- They lie on the desktop, behind your windows. Drag to move, click to open Squadron, and right-click for sizes, on and off, lock and **Start with Windows**.
+- A widget that is covered by a window stands still and draws nothing. When none is in sight, they ask only every 20 seconds, and catch up when you look again.
+- If Squadron has stopped, they start it again without its window.
 
 ### How it follows agents
 
@@ -126,7 +137,7 @@ Many agents make a list by themselves. **Checklists** in Settings can also add [
 | NVIDIA graphics card | `nvidia-smi` | Every 10 seconds |
 | Fans, processor temperature | `hwmon` on Linux, LibreHardwareMonitor on Windows if it runs | Every 4 seconds |
 | Containers, and their load | The `docker` command | Every 10 and 30 seconds |
-| Usage limits | `~/.claude.json` and `~/.codex/sessions` | Every 10 seconds, only if they changed |
+| Usage limits | `~/.claude.json` and `~/.codex/sessions` | Every 2 and 10 seconds, only if they changed |
 | Project folders | Your chosen folders and their `.git` | Every 20 seconds |
 
 The graphics card, fans and Docker are only read while the window is open.
@@ -135,11 +146,12 @@ The graphics card, fans and Docker are only read while the window is open.
 
 | Part | Made with |
 |---|---|
-| Program | [Rust](https://www.rust-lang.org), 2021 edition. About 5,000 lines, tests included |
+| Program | [Rust](https://www.rust-lang.org), 2021 edition. About 5,800 lines, tests included |
 | Web server | [`tiny_http`](https://crates.io/crates/tiny_http), one thread per request. No async runtime |
 | Computer readings | [`sysinfo`](https://crates.io/crates/sysinfo) |
 | JSON | [`serde`](https://crates.io/crates/serde) and [`serde_json`](https://crates.io/crates/serde_json) |
 | Window | One HTML file with plain CSS and JavaScript. No framework, no npm, no build step |
+| Desktop widgets | C# and WPF, built with the compiler that comes with Windows. No packages |
 | Drawing | Canvas 2D for the rings, gauges, stars and lines, and SVG for icons |
 | Motion | CSS transitions and `requestAnimationFrame`. It slows down when you look away, and respects your system's reduced motion setting |
 | Font | [Archivo](https://fonts.google.com/specimen/Archivo), from Google Fonts |
@@ -147,7 +159,7 @@ The graphics card, fans and Docker are only read while the window is open.
 | Other programs it asks | `docker`, `git`, `nvidia-smi`, only if you have them |
 | Builds and releases | GitHub Actions on Windows, Linux and Mac |
 
-Those four libraries are the only ones it names itself. With everything they need, the lock file lists 48. The page is built into the program, so the whole Windows app is one file of about 1.5 MB.
+Those four libraries are the only ones it names itself. With everything they need, the lock file lists 48. The page is built into the program, so the whole Windows app is one file of about 1.6 MB, widgets included.
 
 **The file for each system**
 
@@ -172,6 +184,7 @@ The window uses these. All of them need the token, except the page itself, which
 | `POST /api/docker`, `/api/new` | Start or stop containers, make a new project |
 | `POST /api/size`, `/api/trees` | Measure a project, check its extra git worktrees |
 | `POST /api/settings`, `/api/group`, `/api/setup` | Save your choices |
+| `POST /api/widgets` | Turn the desktop widgets on or off |
 | `GET` and `POST /api/connect` | See and set up the note for your agents |
 
 Other tools use `GET /hook` (instructions) and `/api/hook` (send a report, or read a short summary), without a token. Web pages are refused there.
@@ -215,7 +228,7 @@ flowchart LR
 - `--locked` makes every build use exactly the library versions in `Cargo.lock`.
 - The packaging stops if the builder's user name is found inside the app.
 
-**Trying it like a new person.** The packed download itself is opened in an empty user folder. The check then goes through the first start: setup opens, projects are found and listed, an agent is set up, the window opens with its key and only once, and strangers are refused. On Windows and Linux it also installs and removes itself. These are [`share/try.ps1`](share/try.ps1) and [`share/try.sh`](share/try.sh).
+**Trying it like a new person.** The packed download itself is opened in an empty user folder. The check then goes through the first start: setup opens, projects are found and listed, an agent is set up, the window opens with its key and only once, and strangers are refused. On Windows the widgets are turned on and drawn too. On Windows and Linux it also installs and removes itself. These are [`share/try.ps1`](share/try.ps1) and [`share/try.sh`](share/try.sh).
 
 **Continuous delivery: getting it to you.**
 

@@ -5,7 +5,9 @@ See your AI coding agents, your projects and your computer in one window. It sho
 - **Your usage limits:** the top bar shows Claude and ChatGPT, with a ring around each logo for how much of the plan is used. Click one for its 5 hour and weekly limits, and when they start again.
 - **It costs nothing to look:** the numbers come from what Claude Code and ChatGPT already save on your computer. Squadron asks no server and uses no tokens. From Claude Code's file it takes only the usage numbers.
 - **A warning in time:** the ring turns red at 80%. Choose your own limit in Settings.
+- **Desktop widgets, on Windows:** your agents, Claude Code, ChatGPT, computer, drives, a clock, and what is running, with Docker. Turn them on in Settings. Drag them where you like, and right-click one for more.
 - **A tidier top bar:** the search sits next to the title and makes room when the window gets narrow.
+- **Smoother screens:** they ease in and out when you switch, and the header stays in the same place on every screen.
 
 The Claude desktop app does not share its number, so Squadron says it is not available.
 

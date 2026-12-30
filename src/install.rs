@@ -24,7 +24,11 @@ foreach ($place in $places | Where-Object { $_ }) {
   if ($env:REMOVE) { if ($s.TargetPath -eq $env:APP) { Remove-Item -LiteralPath $link } }
   else { $s.TargetPath = $env:APP; $s.WorkingDirectory = Split-Path $env:APP; $s.Description = 'See your projects, your PC and your agents'; $s.Save() }
 }
-if ($env:REMOVE) { if (Test-Path $entry) { Remove-Item $entry } }
+if ($env:REMOVE) {
+  if (Test-Path $entry) { Remove-Item $entry }
+  $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; $widgets = Join-Path (Split-Path $env:APP) 'Squadron Widgets.exe'
+  if ((Get-ItemProperty $run).'Squadron Widgets' -eq "`"$widgets`"") { Remove-ItemProperty $run 'Squadron Widgets' }
+}
 else {
   New-Item $entry -Force | Out-Null
   $values = @{ DisplayName = 'Squadron'; DisplayVersion = $env:VERSION; Publisher = 'Squadron'; DisplayIcon = $env:APP; InstallLocation = (Split-Path $env:APP); UninstallString = "`"$env:APP`" --uninstall"; QuietUninstallString = "`"$env:APP`" --uninstall --quiet" }
@@ -180,11 +184,13 @@ fn remove(app: &Path, quietly: bool) {
     if !quietly && !system::message(question, true) {
         return;
     }
+    #[cfg(windows)]
+    crate::widgets::remove(&app.with_file_name("Squadron Widgets.exe"));
     stop(app);
     system::links(app, true);
     connect::Homes::new().forget();
     if let Some(folder) = desktop::settings() {
-        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", crate::room::FILE, crate::RUNNING] {
+        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", "widgets.json", crate::room::FILE, crate::RUNNING] {
             let _ = std::fs::remove_file(folder.join(file));
         }
         // Stays if the person put something else in it.

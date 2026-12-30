@@ -14,7 +14,7 @@
   --line: rgba(var(--tint), .2); --hair: rgba(var(--tint), .1); --lit: var(--a); --good: color-mix(in srgb, var(--soft) 50%, var(--ink)); --calm: color-mix(in srgb, var(--a) 58%, transparent);
   --grad: linear-gradient(var(--a), var(--a)); --sheet: linear-gradient(rgba(var(--side), .17), rgba(var(--side), .17)), rgba(var(--ground), .88);
   --solid: color-mix(in srgb, rgb(var(--ground)) 90%, rgb(var(--tint))); --solid2: color-mix(in srgb, rgb(var(--ground)) 72%, rgb(var(--side))); --solid3: color-mix(in srgb, rgb(var(--ground)) 76%, rgb(var(--tint)));
-  --frost: blur(30px) saturate(1.6); --slide: .2s cubic-bezier(.2, .8, .2, 1); --travel: .26s cubic-bezier(.3, .7, .1, 1);
+  --frost: blur(30px) saturate(1.6); --slide: .2s cubic-bezier(.2, .8, .2, 1); --travel: .4s cubic-bezier(.6, 0, .2, 1);
   --face: Archivo, Bahnschrift, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -257,7 +257,7 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 /* Red is only for what is serious */
 .hud.over b, .hud.over b i, .hud.over > span, #status .hot b, #status .alert, #status .alert svg { color: var(--bad) !important; } .disk.over, #trace.over { --a: var(--bad); --mark: var(--bad); } #trace.over .num { color: var(--bad); }
 @media (prefers-reduced-motion: no-preference) {
-  .enter .area { animation: lift .26s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--n, 0) * 11ms); } @keyframes lift { from { transform: translateY(calc(var(--way, 1) * (26px + var(--n, 0) * 11px))); } } @media (max-width: 640px) { @keyframes lift { from { transform: translateX(calc(var(--way, 1) * (26px + var(--n, 0) * 11px))); } } }
+  .enter .area { animation: lift .4s cubic-bezier(.4, 0, .2, 1) backwards; animation-delay: calc(var(--n, 0) * 11ms); } @keyframes lift { from { transform: translateY(calc(var(--way, 1) * (26px + var(--n, 0) * 11px))); } } @media (max-width: 640px) { @keyframes lift { from { transform: translateX(calc(var(--way, 1) * (26px + var(--n, 0) * 11px))); } } }
   .b, .tool, .tabs button, :is(#screens, #foot) button { transition: background .1s, color .1s; } :is(.b, .tool, .tabs button, #screens button, #foot button):active { translate: 0 1px; }
 }
 /* Every screen fits the window. A long list scrolls inside its own panel. */
@@ -365,7 +365,7 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
 @media (max-width: 860px) and (max-height: 640px) { #wiz { grid-template-rows: minmax(0, 1fr); } #wiz-ring { display: none; } }
 @media (max-width: 460px) { #wiz .looks { grid-template-columns: repeat(2, minmax(0, 1fr)); } #wiz-foot .b { padding: 0 16px; } #wiz .facts span { min-width: 74px; } }
 @media (max-height: 640px) { #wiz .facts { margin-top: 14px; } #wiz .facts li { min-height: 36px; } #wiz-foot { margin-top: 14px; } #wiz .looks { margin-top: 12px; } #wiz .look svg { height: 44px; } #wiz .look b { height: 30px; } }
-#deck::after { transition: opacity .16s; } .plain #deck::after { opacity: 0; }
+#deck::after { transition: opacity .16s; } .flush #deck::after { opacity: 0; }
 </style>
 </head>
 <body class="boot">
@@ -1290,7 +1290,7 @@ const shown = () => [...$('#dock').children].filter(b => !b.hidden).map(b => [..
 let moving = false;
 async function slide(id, way) {
   if (moving || id === view) return; moving = true; const ids = shown(), box = $('#main'); way ||= ids.indexOf(id) > ids.indexOf(view) ? 1 : -1;
-  try { await glide(box, [{}, { transform: `translateX(${-way * 100}%)` }], 90); go(id); Draw.arrive(way); docks.get(id)?.b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); await glide(box, [{ transform: `translateX(${way * 100}%)` }, {}], 190); } finally { moving = false; }
+  try { await glide(box, [{}, { transform: `translateX(${-way * 100}%)` }], 150, 'cubic-bezier(.6, 0, .9, .5)'); go(id); Draw.arrive(way); docks.get(id)?.b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); await glide(box, [{ transform: `translateX(${way * 100}%)` }, {}], 250, 'cubic-bezier(.1, .5, .2, 1)'); } finally { moving = false; }
 }
 function step(way) { const ids = shown(); if (ids.length > 1) slide(ids[(ids.indexOf(view) + way + ids.length) % ids.length], way); }
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
@@ -1304,20 +1304,20 @@ return { take, choose, go, step, escape, pause: stop };
 
 // ---- doing things
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-const glide = (el, frames, ms = 140) => el && !still.matches ? el.animate(frames, { duration: ms, easing: "cubic-bezier(.2, .8, .2, 1)" }).finished.catch(() => {}) : null;
+const glide = (el, frames, ms = 140, easing = "cubic-bezier(.2, .8, .2, 1)") => el && !still.matches ? el.animate(frames, { duration: ms, easing }).finished.catch(() => {}) : null;
 const flat = matchMedia("(max-width: 640px)"), ORDER = ["Overview", "Projects", "Agents", "This PC", "Settings"], facing = () => document.querySelector("#deck > :not([hidden])");
 function show(screen) {
   const from = ui.screen, way = ORDER.indexOf(screen) < ORDER.indexOf(from) ? -1 : 1, old = from !== screen && !still.matches ? facing() : null, shape = old && getComputedStyle(old).display;
   if (from !== screen) document.documentElement.style.setProperty("--way", way);
   // A long list first gets the rows you can see, so the slide starts at once, and the rest right after it
-  if (screen === "Projects" && from !== screen) { brief = Math.ceil(innerHeight / 41); clearTimeout(show.rest); show.rest = setTimeout(() => { brief = 0; if (ui.screen === "Projects") projects(); }, still.matches ? 0 : 320); }
+  if (screen === "Projects" && from !== screen) { brief = Math.ceil(innerHeight / 41); clearTimeout(show.rest); show.rest = setTimeout(() => { brief = 0; if (ui.screen === "Projects") projects(); }, still.matches ? 0 : 460); }
   ui.screen = screen; if (screen === "Agents") ui.open = null; render(); if (screen === "Agents") pollTeam();
   if (from === screen) return; const page = facing(); if (old && old !== page) carry(old, page, way, shape); Draw.arrive(way);
   page.querySelectorAll(".area").forEach((el, i) => { el.style.setProperty("--n", Math.min(i, 8)); const n = el.querySelector(".orb b span"); if (n) count(n, 40 + i * 12); });
 }
 // Both screens move as one sheet. The old one stays in sight until it has left.
 function carry(old, page, way, shape) {
-  page.left?.(); const time = { duration: 260, easing: "cubic-bezier(.3, .7, .1, 1)" }, axis = flat.matches ? "X" : "Y"; old.classList.add("leaving"); old.style.setProperty("display", shape, "important");
+  page.left?.(); const time = { duration: 400, easing: "cubic-bezier(.6, 0, .2, 1)" }, axis = flat.matches ? "X" : "Y"; old.classList.add("leaving"); old.style.setProperty("display", shape, "important");
   const out = old.animate([{ transform: "none" }, { transform: `translate${axis}(${-way * 100}%)` }], time); page.animate([{ transform: `translate${axis}(${way * 100}%)` }, { transform: "none" }], time);
   old.left = () => { old.left = null; out.cancel(); old.classList.remove("leaving"); old.style.removeProperty("display"); }; out.finished.then(() => old.left?.(), () => {});
 }
@@ -1340,7 +1340,7 @@ function opening() {
   let { left: x, top: y, right: a, bottom: b } = $("deck").getBoundingClientRect(), r = 18; const w = innerWidth, h = innerHeight, el = $("frame"), plain = ui.screen === "This PC";
   // This PC has no opening: its cards lie on the glass itself. The opening closes along with the screen that leaves.
   if (plain) { r = 0; if (getComputedStyle(document.documentElement).getPropertyValue("--way") < 0) y = b; else b = y; }
-  if (el.plain !== undefined && el.plain !== plain) { el.style.transition = "clip-path var(--travel)"; clearTimeout(el.done); el.done = setTimeout(() => el.style.transition = "", 320); } el.plain = plain; document.body.classList.toggle("plain", plain);
+  if (el.plain !== undefined && el.plain !== plain) { el.style.transition = "clip-path var(--travel)"; clearTimeout(el.done); el.done = setTimeout(() => el.style.transition = "", 460); } el.plain = plain; document.body.classList.toggle("flush", plain);
   el.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0ZM${x + r} ${y}H${a - r}A${r} ${r} 0 0 1 ${a} ${y + r}V${b - r}A${r} ${r} 0 0 1 ${a - r} ${b}H${x + r}A${r} ${r} 0 0 1 ${x} ${b - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`;
 }
 new ResizeObserver(opening).observe($("deck")); addEventListener("resize", opening);
@@ -1365,7 +1365,7 @@ async function unfold(key, opening, change) {
 }
 // A screen's name fades in, its bars fill and its rows arrive in order, once per visit
 function decode(box, words) {
-  box.dataset.name = words; box.setAttribute("aria-label", words); document.body.classList.remove("enter"); void document.body.offsetWidth; document.body.classList.add("enter"); clearTimeout(decode.done); decode.done = setTimeout(() => document.body.classList.remove("enter"), 520);
+  box.dataset.name = words; box.setAttribute("aria-label", words); document.body.classList.remove("enter"); void document.body.offsetWidth; document.body.classList.add("enter"); clearTimeout(decode.done); decode.done = setTimeout(() => document.body.classList.remove("enter"), 640);
   box.textContent = words; glide(box, [{ opacity: 0, transform: "translateY(calc(var(--way, 1) * 14px))" }, {}], 180);
 }
 function openProject(path) {
@@ -1849,6 +1849,7 @@ const Settings = (() => {
       <section class="area"><header><h3>Limits</h3></header><div class="rows"><div class="limit top"><span>Warn me about</span><span>Now</span><span>Limit</span><span></span><span>On</span></div>${ROWS.map(([key, name, note, unit, low, high, usual]) => { const v = set.limits[key], at = v || usual; return `<div class="limit ${v ? "" : "off"}" data-row="${key}"><label for="lim-${key}"><svg class="tell" viewBox="-20 -20 40 40" fill="none" aria-hidden="true"><circle r="18" stroke="${tone("glow", .3)}" stroke-width="1.3" pathLength="36" stroke-dasharray=".3 .7"/><g transform="rotate(-90)" stroke-width="3.4"><circle r="12.5" stroke="${tone("tint", .16)}"/><circle class="lit" r="12.5" pathLength="100"/></g></svg><span>${name}<small>${note}</small></span></label><span class="now num"></span><input type="range" id="lim-${key}" min="${low}" max="${Math.max(high, at)}" value="${at}" style="--at:${100 * (at - low) / (Math.max(high, at) - low)}%" ${v ? "" : "disabled"}><output class="num">${v ? show(v, unit) : "Off"}</output><input type="checkbox" class="switch" id="on-${key}" aria-label="Warn me about ${name}" ${v ? "checked" : ""}></div>`; }).join("")}</div></section>
       <div class="stack"><section class="area"><header><h3>AI usage</h3></header><div id="set-usage"></div></section>
       <section class="area"><header><h3>Your agents</h3></header><div><p>Squadron only watches them, and never changes how they work. A percentage needs a checklist, which costs an agent a little extra. That is up to you.</p><div class="acts"><button class="b main" data-do="connect">${icon("Agents")}Checklists</button><button class="b" data-do="test">${icon("send")}Show a test agent</button></div></div></section>
+      ${typeof data.widgets === "boolean" ? `<section class="area"><header><h3>Desktop widgets</h3><input type="checkbox" class="switch" id="set-widgets" aria-label="Show the desktop widgets"></header><div><p>Your agents, usage limits, computer and Docker, right on your desktop. Drag them where you like, and right-click one for more.</p></div></section>` : ""}
       ${data.by_hand ? "" : `<section class="area"><header><h3>Projects</h3></header><div><p>Choose which folders hold them.</p><div class="acts"><button class="b" data-act="folders">${icon("folder")}Folders</button></div></div></section>`}</div>`;
     seen = ""; now(); if (kept && box.querySelector("#" + CSS.escape(kept))) $(kept).focus({ preventScroll: true });
   }
@@ -1858,6 +1859,7 @@ const Settings = (() => {
     for (const [key, , , unit, , high] of ROWS) { const row = box.querySelector(`[data-row=${key}]`), v = current(key); row.querySelector(".now").textContent = v === null ? "None" : show(v, unit); row.style.setProperty("--now", v === null ? 0 : Math.min(100, 100 * v / Math.max(high, 1)).toFixed(0)); row.classList.toggle("over", data.passed.some(p => p.limit === key)); }
     const html = data.usage.length ? data.usage.map(u => `<div class="meter"><span>${esc(u.name)}<em>${Math.round(u.used)}% used${starts(u) ? `, resets ${esc(starts(u))}` : ""}</em></span><i style="--w:${Math.max(1, u.used)}%;--c:${heat(u.used, "usage")}"></i></div>`).join("") : `<p>No tool has reported a usage limit yet.</p>`;
     if (html !== seen) $("set-usage").innerHTML = seen = html;
+    const lay = $("set-widgets"); if (lay && !lay.disabled) lay.checked = data.widgets;
   }
   const keep = () => { clearTimeout(timer); timer = setTimeout(async () => { try { await call("/api/settings", { theme: set.theme, limits: set.limits }); refresh(); } catch (error) { toast(error.message, true); } }, 250); };
   box.addEventListener("click", async event => {
@@ -1868,6 +1870,11 @@ const Settings = (() => {
     if (button.dataset.do === "test") try { await call("/api/test", {}); await refresh(); toast("A test agent is on the Overview and Agents screens for one minute."); } catch (error) { toast(error.message, true); }
   });
   box.addEventListener("input", event => { const key = event.target.id.startsWith("lim-") && event.target.closest("[data-row]").dataset.row; if (!key) return; const el = event.target, unit = ROWS.find(r => r[0] === key)[3]; set.limits[key] = +el.value; el.style.setProperty("--at", 100 * (el.value - el.min) / (el.max - el.min) + "%"); el.nextElementSibling.textContent = show(+el.value, unit); keep(); });
+  box.addEventListener("change", async event => {
+    const lay = event.target; if (lay.id !== "set-widgets") return; const on = lay.checked; lay.disabled = true;
+    try { await call("/api/widgets", { on }); data.widgets = on; toast(on ? "The widgets are on your desktop." : "The widgets are off."); } catch (error) { lay.checked = !on; toast(error.message, true); }
+    lay.disabled = false;
+  });
   box.addEventListener("change", event => { const key = event.target.id.startsWith("on-") && event.target.closest("[data-row]").dataset.row; if (!key) return; set.limits[key] = event.target.checked ? +$("lim-" + key).value : 0; paint(); keep(); });
   return { now, paint, looks, dress };
 })();

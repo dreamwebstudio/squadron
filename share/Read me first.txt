@@ -27,6 +27,8 @@ These add more if you have them:
 GOOD TO KNOW
 - Settings has themes, limits to be warned about, Checklists for your agents,
   and the setup wizard again.
+- Settings can also put widgets on your desktop, with your agents, usage
+  limits and PC. While they are on, Squadron keeps running for them.
 - To change your project folders, open Projects and choose Folders.
 - An agent shows a percentage only while it keeps a checklist. After you turn
   checklists on, open agents may need a new session.

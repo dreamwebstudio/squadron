@@ -17,6 +17,8 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+/// Claude Code only saves a new number every few minutes, so it should not also wait here.
+const CLAUDE_EVERY: Duration = Duration::from_secs(2);
 const EVERY: Duration = Duration::from_secs(10);
 const WALK: Duration = Duration::from_secs(60);
 const NEWEST: usize = 12; // chats of ChatGPT to look in
@@ -38,6 +40,7 @@ struct Limit {
 pub struct Limits {
     claude: PathBuf,
     chatgpt: PathBuf,
+    looked_claude: Option<Instant>,
     looked: Option<Instant>,
     walked: Option<Instant>,
     claude_time: i64,
@@ -56,9 +59,12 @@ impl Limits {
 
     /// The limits, in the same shape as those from hook.rs, and the names of those that started again since their last number.
     pub fn read(&mut self, now: i64) -> (Vec<Value>, Vec<String>) {
+        if self.looked_claude.is_none_or(|t| t.elapsed() >= CLAUDE_EVERY) {
+            self.looked_claude = Some(Instant::now());
+            self.read_claude();
+        }
         if self.looked.is_none_or(|t| t.elapsed() >= EVERY) {
             self.looked = Some(Instant::now());
-            self.read_claude();
             self.read_chatgpt();
         }
         let newest = self.seen.values().map(|(_, l)| l).max_by_key(|l| l.first().map_or(0, |l| l.saved));
@@ -71,10 +77,18 @@ impl Limits {
         if time == self.claude_time || meta.len() > MAX_FILE {
             return;
         }
-        // Claude may be writing it right now. The last numbers stay until it can be read again.
-        if let Some(found) = fs::read(&self.claude).ok().and_then(|text| claude(&text)) {
+        // Claude may be writing it right now, so it gets a few tries. The last numbers stay until it can be read again.
+        let found = (0..4).find_map(|n| {
+            std::thread::sleep(Duration::from_millis(n * 25));
+            claude(&fs::read(&self.claude).ok()?)
+        });
+        if let Some(found) = found {
             self.claude_time = time;
-            self.from_claude = found;
+            // Every open session writes this file, and some still hold an older number.
+            let saved = |l: &[Limit]| l.first().map(|l| l.saved);
+            if saved(&found).is_none() || saved(&found) >= saved(&self.from_claude) {
+                self.from_claude = found;
+            }
         }
     }
 
@@ -233,5 +247,23 @@ mod tests {
         all.looked = None;
         assert_eq!(all.read(NOW).0[0]["used"], 20.0);
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn keeps_the_newest_number_of_claude() {
+        let file = std::env::temp_dir().join(format!("squadron-usage-{}.json", std::process::id()));
+        let mut limits = Limits { claude: file.clone(), ..Limits::default() };
+        let mut used = |saved: i64, used: i64, whole: bool| {
+            let text = format!(r#"{{"cachedUsageUtilization":{{"fetchedAtMs":{saved},"utilization":{{"five_hour":{{"utilization":{used},"resets_at":"2026-12-31T04:10:00+00:00"}}}}}}}}"#);
+            fs::write(&file, if whole { &text[..] } else { &text[..40] }).unwrap();
+            limits.claude_time = 0;
+            limits.read_claude();
+            limits.from_claude.first().map(|l| l.used)
+        };
+        assert_eq!(used(NOW, 20, true), Some(20.0));
+        assert_eq!(used(NOW - 5, 19, true), Some(20.0), "another session wrote an older one");
+        assert_eq!(used(NOW + 5, 30, false), Some(20.0), "half a file");
+        assert_eq!(used(NOW + 5, 30, true), Some(30.0));
+        let _ = fs::remove_file(&file);
     }
 }

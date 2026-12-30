@@ -40,7 +40,12 @@ Test-That ((Get-Code "$at/api/state") -eq '403') 'refuses anyone without the tok
 Test-That ((Get-Code '-H', 'Host: example.com', "$at/") -eq '403') 'refuses other host names'
 $app = "$env:LOCALAPPDATA\Programs\Squadron\Squadron.exe"
 Test-That (Test-Path $app) 'installs itself'
+$widgets = Join-Path (Split-Path $app) 'Squadron Widgets.exe'
+Test-That ((Send-Ask '/api/state').widgets -eq $false -and -not (Test-Path $widgets)) 'leaves the desktop widgets off'
+Test-That (Send-Ask '/api/widgets' @{ on = $true }).on 'turns the widgets on'
+Start-Process $widgets -ArgumentList '--pictures', "`"$new\pictures`"", 'demo' -Wait
+Test-That (@(Get-ChildItem "$new\pictures" -Filter *.png | Where-Object Length -gt 2000).Count -eq 7) 'draws every widget'
 Start-Process $app -ArgumentList '--uninstall', '--quiet' -Wait
 foreach ($i in 1..30) { if (-not (Test-Path $app)) { break }; Start-Sleep -Milliseconds 500 }
-Test-That (-not (Test-Path $app) -and -not (Test-Path $file) -and [IO.File]::ReadAllText($note).Trim() -eq '# Mine') 'removes itself'
+Test-That (-not (Test-Path $app) -and -not (Test-Path $widgets) -and -not (Test-Path $file) -and [IO.File]::ReadAllText($note).Trim() -eq '# Mine') 'removes itself'
 'All good.'
