@@ -219,6 +219,65 @@ namespace SquadronWidgets
         }
     }
 
+    /// How many tokens went by, and what they would have cost on the API.
+    class TokensWidget : Widget
+    {
+        public override string Title { get { return "Tokens"; } }
+        public override string Key { get { return "tokens"; } }
+        public TokensWidget() { Width = 340; Height = 254; }
+        public override void Learn() { if (S.Live) Height = Saves ? 280 : 254; }
+        bool Saves { get { return S.Paid > 0 && S.Tokens != null && S.Tokens.Ready && Cost(2) > S.Paid; } }
+        double Cost(int span) { return S.Tokens.Spans[span].Sum(x => x.Cost); }
+
+        static string Many(double n)
+        {
+            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
+            return n < 1e3 ? n.ToString("0", c) : n < 1e6 ? (n / 1e3).ToString(n < 1e4 ? "0.0" : "0", c) + "K" : n < 1e9 ? (n / 1e6).ToString(n < 1e7 ? "0.0" : "0", c) + "M" : (n / 1e9).ToString(n < 1e10 ? "0.00" : "0.0", c) + "B";
+        }
+        static string Money(double n) { return "$" + n.ToString(n < 100 ? "0.00" : "#,0", System.Globalization.CultureInfo.InvariantCulture); }
+
+        protected override void Draw(DrawingContext dc)
+        {
+            Look.Card(dc, Width, Height);
+            if (Waiting(dc, 170, Height / 2 - 9)) return;
+            Tokens t = S.Tokens;
+            if (t == null) { Look.Say(dc, "Counting your tokens", 170, Height / 2 - 9, 13, Look.Soft, align: 1); return; }
+            Look.Say(dc, "Tokens today", 18, 14, 13.5, Look.Ink, true);
+            Look.Say(dc, t.Ready ? "API cost, estimated" : "Still counting, " + t.Percent + "%", 322, 15, 12, t.Ready ? Look.Soft : Look.Warn, align: 2);
+            Look.Say(dc, Many(t.Spans[0].Sum(x => x.Tokens)), 17, 31, 38, Look.Ink, true, true);
+            Look.Say(dc, Money(Cost(0)), 322, 40, 26, Look.Ink, true, true, 2);
+
+            // Which tool they went to
+            double at = 18;
+            foreach (Spent x in t.Spans[0].Take(2))
+            {
+                dc.PushTransform(new MatrixTransform(.68, 0, 0, .68, at, 86));
+                dc.DrawGeometry(x.Tool == "Claude" ? Look.Fill(Look.Hex("#D97757")) : Look.Fill(Look.Ink), null, x.Tool == "Claude" ? Logos.Claude : Logos.ChatGPT);
+                dc.Pop();
+                at += 23; at += Look.Say(dc, x.Tool, at, 85, 12.5, Look.Soft) + 6; at += Look.Say(dc, Many(x.Tokens), at, 87, 12.5, Look.Ink, true, true) + 18;
+            }
+            if (t.Spans[0].Count == 0) Look.Say(dc, "Nothing yet today", 18, 85, 12.5, Look.Soft);
+
+            // One bar for each of the last 30 days
+            double most = Math.Max(.01, t.Days.Count == 0 ? 0 : t.Days.Max());
+            for (int i = 0; i < t.Days.Count; i++)
+            {
+                double h = t.Days[i] <= 0 ? 2 : Math.Max(3, 48 * t.Days[i] / most), x = 18 + i * 10.24;
+                dc.DrawRoundedRectangle(i == t.Days.Count - 1 ? Look.Fill(Look.Accent) : Look.Fill(Look.Glow, t.Days[i] <= 0 ? .14 : .42), null, new Rect(x, 166 - h, 7, h), 1.5, 1.5);
+            }
+            dc.DrawLine(Look.Line(Look.Glow, 1, .1), new Point(18, 180), new Point(322, 180));
+            for (int i = 1; i < 3; i++) Row(dc, 188 + (i - 1) * 26, i == 1 ? "7 days" : "30 days", Many(t.Spans[i].Sum(x => x.Tokens)), Money(Cost(i)), Look.Ink);
+            if (Saves) Row(dc, 240, "Saved with your plans", "", Money(Cost(2) - S.Paid), Look.Fin);
+        }
+
+        static void Row(DrawingContext dc, double y, string name, string tokens, string cost, Color c)
+        {
+            Look.Say(dc, name, 18, y + 2, 13, c == Look.Ink ? Look.Soft : c);
+            if (tokens != "") Look.Say(dc, tokens, 214, y + 3, 15, Look.Ink, true, true, 2);
+            Look.Say(dc, cost, 322, y + 3, 15, c, true, true, 2);
+        }
+    }
+
     class ClockWidget : Widget
     {
         public override string Title { get { return "Clock"; } }
@@ -272,23 +331,22 @@ namespace SquadronWidgets
         public override string Title { get { return "What's running"; } }
         public override string Key { get { return "running"; } }
         const int Rows = 4;
-        public RunningWidget() { Width = 340; Height = 324; }
-        public override void Learn() { if (S.Live) Height = S.Docker == "missing" ? 178 : 324; }
+        public RunningWidget() { Width = 340; Height = 412; }
+        public override void Learn() { if (S.Live) Height = S.Docker == "missing" ? 210 : 412; }
 
         protected override void Draw(DrawingContext dc)
         {
             Look.Card(dc, Width, Height);
             if (Waiting(dc, 170, Height / 2 - 9)) return;
             Head(dc, 15, "Using your PC the most");
-            Lines(dc, 41, S.Apps);
+            Cards(dc, 42, S.Apps);
             if (S.Docker == "missing") return;
-            dc.DrawLine(Look.Line(Look.Glow, 1, .1), new Point(18, 165), new Point(322, 165));
             string docker = S.Docker == "on" ? S.Boxes.Count == 0 ? "" : " (" + S.Boxes.Count + " running)" : "";
-            Head(dc, 180, "Docker" + docker);
-            if (S.Docker == "checking") Look.Say(dc, "Looking for containers", 18, 208, 13, Look.Soft);
-            else if (S.Docker != "on") Look.Say(dc, "Docker is closed", 18, 208, 13, Look.Soft);
-            else if (S.Boxes.Count == 0) Look.Say(dc, "No containers running", 18, 208, 13, Look.Soft);
-            else Lines(dc, 206, S.Boxes);
+            Head(dc, 217, "Docker" + docker);
+            if (S.Docker == "checking") Look.Say(dc, "Looking for containers", 18, 247, 13, Look.Soft);
+            else if (S.Docker != "on") Look.Say(dc, "Docker is closed", 18, 247, 13, Look.Soft);
+            else if (S.Boxes.Count == 0) Look.Say(dc, "No containers running", 18, 247, 13, Look.Soft);
+            else Cards(dc, 244, S.Boxes);
         }
 
         static void Head(DrawingContext dc, double y, string words)
@@ -298,14 +356,18 @@ namespace SquadronWidgets
             Look.Say(dc, "Memory", 322, y + 1, 11.5, Look.Soft, align: 2);
         }
 
-        static void Lines(DrawingContext dc, double y, List<Load> list)
+        /// One flat card for each, with the program's own icon.
+        static void Cards(DrawingContext dc, double y, List<Load> list)
         {
             foreach (Load x in list.Take(Rows))
             {
-                Look.Say(dc, x.Name, 18, y + 3, 13, Look.Ink, max: 182);
-                if (x.Cpu >= 0) Look.Say(dc, (x.Cpu >= .05 && x.Cpu < 10 ? x.Cpu.ToString("0.0") : Math.Round(x.Cpu).ToString()) + "%", 246, y + 3, 14, x.Cpu >= 25 ? Look.Warn : x.Cpu >= 1 ? Look.Ink : Look.Soft, true, true, 2);
-                if (x.Memory >= 0) { double gb = x.Memory / 1073741824; Look.Say(dc, gb >= 1 ? gb.ToString("0.0") + " GB" : Math.Round(gb * 1024) + " MB", 322, y + 3, 14, gb >= 1 ? Look.Ink : Look.Soft, true, true, 2); }
-                y += 29;
+                dc.DrawRoundedRectangle(Look.Fill(Look.Glow, .07), null, new Rect(10, y, 320, 36), 9, 9);
+                if (x.Icon != null) dc.DrawImage(x.Icon, new Rect(18, y + 8, 20, 20));
+                else { dc.DrawRoundedRectangle(Look.Fill(Look.Glow, .16), null, new Rect(18, y + 8, 20, 20), 5, 5); Look.Say(dc, x.Name.Substring(0, Math.Min(1, x.Name.Length)).ToUpperInvariant(), 28, y + 10, 11.5, Look.Ink, true, align: 1); }
+                Look.Say(dc, x.Name, 47, y + 9, 13, Look.Ink, max: 152);
+                if (x.Cpu >= 0) Look.Say(dc, (x.Cpu >= .05 && x.Cpu < 10 ? x.Cpu.ToString("0.0") : Math.Round(x.Cpu).ToString()) + "%", 246, y + 10, 14, x.Cpu >= 25 ? Look.Warn : x.Cpu >= 1 ? Look.Ink : Look.Soft, true, true, 2);
+                if (x.Memory >= 0) { double gb = x.Memory / 1073741824; Look.Say(dc, gb >= 1 ? gb.ToString("0.0") + " GB" : Math.Round(gb * 1024) + " MB", 322, y + 10, 14, gb >= 1 ? Look.Ink : Look.Soft, true, true, 2); }
+                y += 40;
             }
         }
     }

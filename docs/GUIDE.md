@@ -42,9 +42,10 @@ Any AI, script or app on this PC can show up as an agent. Tell it: *Read http://
 
 - **Agents:** it reads the session files that Claude Code keeps in `.claude` and ChatGPT (Codex) in `.codex`, both in your home folder. It never opens key files, and hides anything that looks like a password or key.
 - **Usage limits:** from `.claude.json` in your home folder it takes only the usage numbers. The account details and settings in that file are never shown, saved or sent.
+- **Tokens:** from the same session files it takes the token counts, the time, the name of the model, and how often an agent read or edited a file. Squadron keeps the totals in `tokens.json` in its settings folder. The cost is an estimate: the tokens times the public API prices of Anthropic and OpenAI, which are built into Squadron, so a newer model has no price until an update. Web searches and other extras are not in it. ChatGPT does not say which files it read.
 - **Whose program it is:** Claude Code gives its process number (`CLAUDE_PID`) to everything it starts. Squadron looks for that one number in the environment of programs that started after the agent, and keeps nothing else from it.
 - **Changes for agents:** only after you choose **Set up without pasting** and confirm it. It adds [this note](../src/agents.md) to Claude Code's `CLAUDE.md` and ChatGPT's `AGENTS.md`, and turns on `CLAUDE_CODE_ENABLE_TODO_TOOLS` in Claude Code's `settings.json`.
-- **Projects:** it lists your folders and asks git and Docker about them. It never changes your files. **New project** makes a new folder.
+- **Projects:** it lists your folders and asks git and Docker about them. It never changes your files. **New project**, in the search, makes a new folder.
 - **Fans and temperatures:** an NVIDIA card through `nvidia-smi`. Linux shares the other fans by itself. Windows does not, so there they appear only while [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) runs with its web server on (port 8085). A Mac does not share them.
 - **Font:** Archivo, from Google Fonts. Offline, one of your own fonts is used.
 
@@ -69,7 +70,7 @@ Squadron uses the first of these that applies:
 - **Docker:** its buttons and numbers stay hidden. If it is installed but closed, Squadron says so and never opens it.
 - **NVIDIA card:** the graphics card area is hidden.
 - **Claude Code:** the Agents screen says what it can show. Other coding agents still appear while they run.
-- **Edge** (on Linux and Mac also Chrome, Chromium or Brave): without one, Squadron opens in your usual browser instead of its own window.
+- **The web view of Windows** (WebView2, part of Windows 11 and most Windows 10): without it, Squadron opens in an Edge window. On Linux and Mac it uses Chrome, Chromium, Edge or Brave. Without any of those, it opens in your usual browser.
 - **VS Code or Git:** a message says so when you use a button that needs it.
 
 Without a `projects.json`, a project gets Docker buttons when its folder has a compose file or its containers were started from it. The first time, start it yourself with `docker compose up -d`.

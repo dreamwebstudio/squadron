@@ -1,15 +1,17 @@
 See your AI coding agents, your projects and your computer in one window. It shows how your agents use your hardware, so you know what is going on, how far you can go and what to improve. It does not manage your agents. Squadron is still in the making, and more is to come. It runs on your own computer, with no account and no sign-in.
 
-**New in 1.2**
+**New in 1.3**
 
-- **Your usage limits:** the top bar shows Claude and ChatGPT, with a ring around each logo for how much of the plan is used. Click one for its 5 hour and weekly limits, and when they start again.
-- **It costs nothing to look:** the numbers come from what Claude Code and ChatGPT already save on your computer. Squadron asks no server and uses no tokens. From Claude Code's file it takes only the usage numbers.
-- **A warning in time:** the ring turns red at 80%. Choose your own limit in Settings.
-- **Desktop widgets, on Windows:** your agents, Claude Code, ChatGPT, computer, drives, a clock, and what is running, with Docker. Turn them on in Settings. Drag them where you like, and right-click one for more.
-- **A tidier top bar:** the search sits next to the title and makes room when the window gets narrow.
-- **Smoother screens:** they ease in and out when you switch, and the header stays in the same place on every screen.
+- **A window of its own, on Windows:** the top bar is now Squadron's, with its own buttons. Drag it, snap it, and it opens where you left it.
+- **Tokens:** This PC shows how many tokens your agents used today, in 7 days and in 30 days, and how many files they read and edited.
+- **What it would have cost:** an estimate at the public API prices. Fill in what you pay a month, and see what your plans saved you.
+- **A Tokens widget, on Windows:** today's tokens and their estimated cost on your desktop, with the last 30 days.
+- **Smoother screens:** each one moves as one piece, and nothing jumps when it lands. The title rolls its letters in.
+- **What's running, with real icons:** each program in this desktop widget has its own card and icon.
+- **A cleaner Agents screen:** what is done stands in a quiet strip below the rings.
+- **A calmer top bar:** projects show up by themselves, so New project moved to the search.
 
-The Claude desktop app does not share its number, so Squadron says it is not available.
+The first count of 30 days runs slowly in the background and can take some minutes. After that, only what is new gets read.
 
 To update, open the new version the same way as the first time. Your settings stay.
 

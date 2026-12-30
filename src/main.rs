@@ -24,7 +24,10 @@ mod sessions;
 mod settings;
 mod setup;
 mod system;
+mod tokens;
 mod widgets;
+#[cfg(windows)]
+mod window;
 mod words;
 
 use serde_json::{json, Value};
@@ -69,6 +72,7 @@ pub struct App {
     /// What other tools said they are doing.
     reports: Mutex<hook::Reports>,
     limits: Mutex<limits::Limits>,
+    tokens: &'static Mutex<tokens::Tokens>,
     /// CPU over the last minute, and the last look at the PC, for tools that ask.
     load: Mutex<VecDeque<(Instant, f64)>>,
     glance: Mutex<Value>,
@@ -176,6 +180,10 @@ pub fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
 
 fn main() {
     desktop::tidy_path();
+    #[cfg(windows)]
+    if let Ok(url) = std::env::var(window::ASKED) {
+        return window::run(&url);
+    }
     #[cfg(all(any(windows, target_os = "linux"), feature = "share"))]
     if install::run() {
         return;
@@ -195,6 +203,7 @@ fn main() {
         settings: Mutex::new(settings::read(&workspace)),
         reports: Mutex::default(),
         limits: Mutex::new(limits::Limits::new()),
+        tokens: Box::leak(Box::default()),
         load: Mutex::default(),
         glance: Mutex::default(),
         room: Mutex::new(room::Room::new(&workspace)),
@@ -213,6 +222,7 @@ fn main() {
     leave_token(&app.workspace, &app.token);
     docker::watch(app.clone());
     sensors::watch(app.clone());
+    tokens::watch(app.tokens, app.workspace.clone());
     #[cfg(windows)]
     std::thread::spawn(widgets::refresh);
     std::thread::spawn({
@@ -293,6 +303,7 @@ fn handle(app: &App, mut request: Request) {
     let token_ok = header(&request, "X-Squadron") == Some(app.token.as_str());
     let path = request.url().split('?').next().unwrap_or("").to_string();
     let method = request.method().clone();
+    let offset = request.url().split_once("?offset=").and_then(|(_, n)| n.parse::<i64>().ok()).filter(|n| n.abs() <= 14 * 60).unwrap_or(0);
 
     if !host_ok {
         let _ = request.respond(Response::empty(403));
@@ -332,6 +343,7 @@ fn handle(app: &App, mut request: Request) {
     let result = match (&method, path.as_str()) {
         (Method::Get, "/api/state") => Ok(state(app)),
         (Method::Get, "/api/team") => Ok(team(app)),
+        (Method::Get, "/api/tokens") => Ok(app.tokens.lock().unwrap().show(hook::now_ms(), offset)),
         (Method::Get, "/api/key") => Ok(json!({ "key": new_key(app) })),
         (Method::Post, "/api/settings") => settings::save(app, &input),
         (Method::Post, "/api/test") => app.reports.lock().unwrap().take(&json!({ "id": "squadron-test", "name": "Test agent", "tool": "Test", "status": "working", "doing": "Saying hello", "minutes": 1 }), hook::now_ms()),

@@ -65,10 +65,22 @@ namespace SquadronWidgets
     class Usage { public string Tool, Window; public double Used, Resets, Saved; }
     class Drive { public string Letter, Label; public double Free, Total; }
     /// An app or a container, with its part of the whole computer. Below zero: Windows does not say.
-    class Load { public string Name; public double Cpu = -1, Memory = -1; }
+    class Load { public string Name; public ImageSource Icon; public double Cpu = -1, Memory = -1; }
+
+    /// The tokens of one tool or of all, and what they would have cost on the API.
+    class Spent { public string Tool; public double Tokens, Cost; }
+    class Tokens
+    {
+        public bool Ready; public int Percent;
+        /// Today, 7 days and 30 days
+        public List<Spent>[] Spans = { new List<Spent>(), new List<Spent>(), new List<Spent>() };
+        public List<double> Days = new List<double>();
+    }
 
     class State
     {
+        public Tokens Tokens;
+        public double Paid;
         public bool Live;
         public string Theme = "graphite";
         public List<Agent> Agents = new List<Agent>();
@@ -99,6 +111,9 @@ namespace SquadronWidgets
         public readonly AutoResetEvent Hurry = new AutoResetEvent(false);
         readonly Dispatcher ui;
         string known = "";
+        /// Only asked for while the Tokens widget can be seen.
+        public volatile bool Counts = true;
+        Tokens tokens; DateTime counted = DateTime.MinValue;
         DateTime woken = DateTime.MinValue;
 
         public Feed(Dispatcher ui) { this.ui = ui; }
@@ -151,8 +166,16 @@ namespace SquadronWidgets
                 if (!Get(at + "/hook", null).Contains("Report to Squadron")) return null;
                 known = parts[1];
             }
-            try { return Read(Get(at + "/api/state", parts[1])); }
+            State s;
+            try { s = Read(Get(at + "/api/state", parts[1])); }
             catch (Exception) { known = ""; throw; }
+            if (Counts && (DateTime.UtcNow - counted).TotalSeconds > (tokens != null && tokens.Ready ? 60 : 5))
+            {
+                counted = DateTime.UtcNow;
+                try { tokens = Count(Get(at + "/api/tokens?offset=" + (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes, parts[1])); } catch (Exception) { }
+            }
+            if (s != null) s.Tokens = tokens;
+            return s;
         }
 
         static string Get(string url, string token)
@@ -199,6 +222,20 @@ namespace SquadronWidgets
             return list == null || o is string ? new object[0] : list.Cast<object>();
         }
 
+        static Tokens Count(string json)
+        {
+            object d = new JavaScriptSerializer { MaxJsonLength = 1 << 20 }.DeserializeObject(json);
+            Tokens t = new Tokens { Ready = Of(d, "ready") is bool && (bool)Of(d, "ready"), Percent = (int)Number(Of(d, "percent"), 0) };
+            int i = 0;
+            foreach (object span in List(Of(d, "spans")).Take(3))
+            {
+                foreach (object x in List(span)) t.Spans[i].Add(new Spent { Tool = Text(Of(x, "name")), Cost = Number(Of(x, "cost"), 0), Tokens = Number(Of(x, "input"), 0) + Number(Of(x, "written"), 0) + Number(Of(x, "cached"), 0) + Number(Of(x, "output"), 0) });
+                i++;
+            }
+            foreach (object day in List(Of(d, "days"))) t.Days.Add(Number(day, 0));
+            return t;
+        }
+
         public static State Read(string json)
         {
             JavaScriptSerializer reader = new JavaScriptSerializer();
@@ -209,6 +246,7 @@ namespace SquadronWidgets
             if (!s.Live) return null;
             string theme = Text(Of(d, "settings", "theme"));
             if (theme != "") s.Theme = theme;
+            s.Paid = Number(Of(d, "settings", "paid"), 0);
             Dictionary<string, object> limits = Of(d, "settings", "limits") as Dictionary<string, object>;
             if (limits != null) foreach (KeyValuePair<string, object> l in limits) s.Limits[l.Key] = Number(l.Value, 0);
             foreach (object a in List(Of(d, "team", "agents")).Concat(List(Of(d, "team", "reported"))))
@@ -244,17 +282,79 @@ namespace SquadronWidgets
                 if (friendly.TryGetValue(name, out known)) name = known;
                 bool hides = name == "vmmemWSL"; if (hides) name = "Linux and Docker";
                 if (s.Apps.Any(x => x.Name == name)) continue;
-                s.Apps.Add(new Load { Name = name, Cpu = hides ? -1 : Number(Of(a, "cpu"), -1), Memory = Number(Of(a, "memory_mb"), -1) * 1048576 });
+                s.Apps.Add(new Load { Name = name, Icon = Icons.Of(Text(Of(a, "name"))), Cpu = hides ? -1 : Number(Of(a, "cpu"), -1), Memory = Number(Of(a, "memory_mb"), -1) * 1048576 });
             }
             s.Docker = Text(Of(d, "docker", "status"));
             // Windows keeps the load of Docker's own machine to itself, so this is what is left over.
             double hidden = Number(Of(d, "pc", "hidden_cpu"), 0);
-            if (hidden >= 1) s.Apps.Add(new Load { Name = s.Docker == "missing" ? "Windows and short tasks" : "Docker, Windows, short tasks", Cpu = hidden });
+            if (hidden >= 1) s.Apps.Add(new Load { Name = s.Docker == "missing" ? "Windows and short tasks" : "Docker and Windows", Icon = Icons.Windows, Cpu = hidden });
             foreach (object c in List(Of(d, "docker", "containers")))
                 if (Of(c, "running") is bool && (bool)Of(c, "running"))
-                    s.Boxes.Add(new Load { Name = Text(Of(c, "name")), Cpu = Number(Of(c, "cpu"), 0) / Math.Max(1, s.Threads), Memory = Number(Of(c, "memory_mb"), 0) * 1048576 });
+                    s.Boxes.Add(new Load { Name = Text(Of(c, "name")), Icon = Icons.Of("Docker Desktop"), Cpu = Number(Of(c, "cpu"), 0) / Math.Max(1, s.Threads), Memory = Number(Of(c, "memory_mb"), 0) * 1048576 });
             Func<Load, double> most = x => Math.Max(x.Cpu, 100 * x.Memory / s.MemoryTotal);
             s.Apps = s.Apps.OrderByDescending(most).ToList(); s.Boxes = s.Boxes.OrderByDescending(most).ToList();
+        }
+    }
+
+    /// The icon that a program itself has, taken from its file once. Programs that keep theirs hidden get none.
+    static class Icons
+    {
+        static readonly Dictionary<string, ImageSource> known = new Dictionary<string, ImageSource>();
+        static readonly Dictionary<string, DateTime> tried = new Dictionary<string, DateTime>();
+
+        public static ImageSource Of(string process)
+        {
+            lock (known)
+            {
+                ImageSource icon; DateTime last;
+                if (known.TryGetValue(process, out icon)) return icon;
+                if (tried.TryGetValue(process, out last) && (DateTime.UtcNow - last).TotalMinutes < 5) return null;
+                tried[process] = DateTime.UtcNow;
+                try
+                {
+                    string file = Program(process);
+                    if (file == null) return null;
+                    using (System.Drawing.Icon found = System.Drawing.Icon.ExtractAssociatedIcon(file))
+                    {
+                        icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(found.Handle, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
+                        icon.Freeze();
+                        return known[process] = icon;
+                    }
+                }
+                catch (Exception) { return null; }
+            }
+        }
+
+        /// Four squares, for what Windows does itself.
+        public static readonly ImageSource Windows = Squares();
+        static ImageSource Squares()
+        {
+            GeometryGroup four = new GeometryGroup();
+            foreach (Rect r in new[] { new Rect(1, 1, 8, 8), new Rect(11, 1, 8, 8), new Rect(1, 11, 8, 8), new Rect(11, 11, 8, 8) }) four.Children.Add(new RectangleGeometry(r));
+            DrawingGroup all = new DrawingGroup();
+            all.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 20, 20))));
+            all.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(0x2b, 0xa7, 0xf0)), null, four));
+            DrawingImage image = new DrawingImage(all); image.Freeze();
+            return image;
+        }
+
+        static string Program(string process)
+        {
+            string system = Environment.GetFolderPath(Environment.SpecialFolder.System), programs = Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string[] usual;
+            switch (process)
+            {
+                case "vmmemWSL": usual = new[] { Path.Combine(programs, @"WSL\wsl.exe"), Path.Combine(system, "wsl.exe") }; break;
+                case "MsMpEng": usual = new[] { Path.Combine(system, "SecurityHealthSystray.exe") }; break;
+                case "explorer": usual = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe") }; break;
+                case "Docker Desktop": case "com.docker.backend": usual = new[] { Path.Combine(programs, @"Docker\Docker\Docker Desktop.exe") }; break;
+                default: usual = new string[0]; break;
+            }
+            string at = usual.FirstOrDefault(File.Exists);
+            if (at != null) return at;
+            foreach (Process p in Process.GetProcessesByName(process))
+                using (p) { if (at == null) try { at = p.MainModule.FileName; } catch (Exception) { } }
+            return at;
         }
     }
 

@@ -14,7 +14,7 @@
   --line: rgba(var(--tint), .2); --hair: rgba(var(--tint), .1); --lit: var(--a); --good: color-mix(in srgb, var(--soft) 50%, var(--ink)); --calm: color-mix(in srgb, var(--a) 58%, transparent);
   --grad: linear-gradient(var(--a), var(--a)); --sheet: linear-gradient(rgba(var(--side), .17), rgba(var(--side), .17)), rgba(var(--ground), .88);
   --solid: color-mix(in srgb, rgb(var(--ground)) 90%, rgb(var(--tint))); --solid2: color-mix(in srgb, rgb(var(--ground)) 72%, rgb(var(--side))); --solid3: color-mix(in srgb, rgb(var(--ground)) 76%, rgb(var(--tint)));
-  --frost: blur(30px) saturate(1.6); --slide: .2s cubic-bezier(.2, .8, .2, 1); --travel: .4s cubic-bezier(.6, 0, .2, 1);
+  --frost: blur(30px) saturate(1.6); --slide: .32s cubic-bezier(.4, 0, .2, 1); --travel: .44s cubic-bezier(.83, 0, .17, 1);
   --face: Archivo, Bahnschrift, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -89,7 +89,7 @@ th { top: -18px !important; } .page { container: deck2 / inline-size; height: 10
 
 /* Arriving on a screen */
 @media (prefers-reduced-motion: no-preference) {
-  .enter .meter i::before, .enter .bar i::before { transform-origin: left; animation: fill .36s cubic-bezier(.2, .8, .2, 1) backwards; } @keyframes fill { from { transform: scaleX(0); } }
+  .enter .meter i::before, .enter .bar i::before { transform-origin: left; animation: fill .6s .24s cubic-bezier(.3, 0, .15, 1) backwards; } @keyframes fill { from { transform: scaleX(0); } }
   .boot .hud { animation: lit .3s .3s backwards; } .boot #status button { animation: lit .25s backwards; } .boot #head { animation: lit .25s backwards; }
 }
 /* Corner marks, like the brackets that lock on to a project */
@@ -208,8 +208,10 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 .node .tm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--soft); }
 .node:hover .nm, .node.sel .nm { color: #fff; text-decoration: underline; text-decoration-color: var(--k); text-underline-offset: 3px; }
 .dim { opacity: .22; }
-#past { position: absolute; left: 14px; right: 14px; } #past h2 { font-size: 13px; color: var(--soft); font-weight: 400; margin-bottom: 4px; text-align: center; }
-#past ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 16px; } #past button { font-size: 12.5px; color: color-mix(in srgb, var(--soft) 40%, var(--ink)); text-align: left; } #past button::before { content: '✓ '; color: var(--fin); } #past .halt::before { content: '■ '; font-size: 9px; } #past button:hover, #past .sel { color: #fff; text-decoration: underline; }
+/* Finished lately: a quiet strip of names below the rings */
+#past { position: absolute; left: 24px; right: 24px; padding-top: 14px; border-top: 1px solid var(--hair); } #past h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px 10px; font-size: 13.5px; font-weight: 600; color: var(--ink); } #past h2 span { font-weight: 400; color: var(--soft); }
+#past ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 2px 8px; } #past button { display: flex; align-items: center; gap: 9px; width: 100%; height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; text-align: left; transition: background .15s; } #past button:hover, #past .sel { background: rgba(var(--glow), .09); }
+#past svg { flex: none; width: 15px; height: 15px; color: var(--fin); } #past .halt svg { color: var(--soft); } #past b { font-weight: 500; } #past time { flex: none; margin-left: auto; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; } #past .more { color: var(--soft); } #past .more:hover { color: var(--ink); }
 .chip { position: absolute; left: 0; top: 0; z-index: 4; max-width: 210px; width: max-content; padding: 6px 10px; background: var(--solid3); border-left: 3px solid var(--k); border-radius: 5px; font-size: 12.5px; line-height: 1.25; pointer-events: none; transition: opacity .5s; overflow-wrap: anywhere; } .chip.off { opacity: 0; }
 #empty { position: absolute; inset: 32% 20px auto; text-align: center; } #empty h2 { font-size: 24px; margin-bottom: 6px; } #empty p { max-width: 44ch; margin: auto; color: var(--soft); }
 
@@ -245,7 +247,7 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 .board :is(#screens, #foot) button { margin-bottom: 4px; border-radius: 9px; } .board :is(#screens, #foot) [aria-current=true] { background: color-mix(in srgb, var(--plate) 88%, rgb(var(--glow))); } .board :is(#screens, #foot) [aria-current=true]::before { content: ""; position: absolute; left: -8px; top: 18px; bottom: 18px; width: 3px; border-radius: 0 2px 2px 0; background: var(--mark); } .board .badge.you { box-shadow: 0 0 0 2px var(--board); }
 /* Every screen sits in one round frame. */
 .board #deck { margin: 2px 12px 4px 4px; border-radius: 18px; background: none; }
-.board .body { padding: 14px 16px 14px 12px; } .board th { top: 0 !important; background: color-mix(in srgb, var(--glass) 93%, rgb(var(--glow))); }
+.board .body { padding: 14px 8px 14px 12px; scrollbar-gutter: stable; } .board th { top: 0 !important; background: color-mix(in srgb, var(--glass) 93%, rgb(var(--glow))); }
 /* Every subject is a plate with its own small screen */
 .board .area { padding: 0 6px 6px; border: 1px solid var(--edge); border-radius: 12px; background: var(--plate); } .board .area:not(:has(> header)) { padding-top: 6px; } .board .area > header { min-height: 42px; padding: 0 2px 0 8px; border: 0; } .board .area > header > svg { color: var(--soft); }
 .board .area > div { overflow: clip; border-radius: 8px; background: var(--glass); } .board .areas .area { display: flex; flex-direction: column; } .board .areas .area > div { flex: 1; }
@@ -257,7 +259,7 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 /* Red is only for what is serious */
 .hud.over b, .hud.over b i, .hud.over > span, #status .hot b, #status .alert, #status .alert svg { color: var(--bad) !important; } .disk.over, #trace.over { --a: var(--bad); --mark: var(--bad); } #trace.over .num { color: var(--bad); }
 @media (prefers-reduced-motion: no-preference) {
-  .enter .area { animation: lift .4s cubic-bezier(.4, 0, .2, 1) backwards; animation-delay: calc(var(--n, 0) * 11ms); } @keyframes lift { from { transform: translateY(calc(var(--way, 1) * (26px + var(--n, 0) * 11px))); } } @media (max-width: 640px) { @keyframes lift { from { transform: translateX(calc(var(--way, 1) * (26px + var(--n, 0) * 11px))); } } }
+  /* A screen moves as one piece. Nothing inside it moves on its own, so nothing shifts. */
   .b, .tool, .tabs button, :is(#screens, #foot) button { transition: background .1s, color .1s; } :is(.b, .tool, .tabs button, #screens button, #foot button):active { translate: 0 1px; }
 }
 /* Every screen fits the window. A long list scrolls inside its own panel. */
@@ -274,7 +276,7 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 .card { background: color-mix(in srgb, var(--glass) 66%, transparent) !important; border-color: rgba(var(--glow), .14); } .world.on .card { -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
 /* Moving between screens: one tall sheet. The old screen leaves as the new one comes, in the direction of the menu, and the marker travels along. */
 .leaving { position: absolute !important; inset: 0; pointer-events: none; }
-.enter .body { overflow: clip; } #bar { position: relative; } #rail { position: absolute; left: 8px; right: 8px; top: 0; height: 60px; border-radius: 9px; background: color-mix(in srgb, var(--plate) 88%, rgb(var(--glow))); transition: transform var(--travel); } #rail::before { content: ""; position: absolute; left: -8px; top: 18px; bottom: 18px; width: 3px; border-radius: 0 2px 2px 0; background: var(--mark); }
+#bar { position: relative; } #rail { position: absolute; left: 8px; right: 8px; top: 0; height: 60px; border-radius: 9px; background: color-mix(in srgb, var(--plate) 88%, rgb(var(--glow))); transition: transform var(--travel); } #rail::before { content: ""; position: absolute; left: -8px; top: 18px; bottom: 18px; width: 3px; border-radius: 0 2px 2px 0; background: var(--mark); }
 .board :is(#screens, #foot) [aria-current=true] { background: none; } .board :is(#screens, #foot) [aria-current=true]::before { content: none; }
 /* The galaxy fills the window. Around the screen lies one flat sheet of frosted glass with a round opening, and the menu and bars stand on it. */
 #frame { position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--board) 46%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); }
@@ -314,15 +316,15 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
   body { grid-template: 54px minmax(0, 1fr) 62px / minmax(0, 1fr); } #head { grid-area: 1 / 1; padding: 0 12px 0 18px; } .board #deck { grid-area: 2 / 1; margin: 2px 8px 4px; } #status { display: none; }
   #bar { grid-area: 3 / 1; flex-direction: row; align-items: center; padding: 0 8px; } #brand, #links { display: none; } #screens { flex: 4; display: flex; padding: 0; } #foot { flex: 1; margin: 0; padding: 0; } .board #screens button, .board #foot button { height: 52px; margin: 0; } .badge { right: calc(50% - 22px); }
   #rail::before { left: 32%; right: 32%; top: 0; bottom: auto; width: auto; height: 3px; border-radius: 0 0 2px 2px; }
-  #ask { justify-self: end; justify-content: center; width: 38px; padding: 0; } #ask span, #new span { display: none; } #new { width: 38px; min-height: 38px; padding: 0; }
-  .board .body { padding: 10px; } .board .areas, #set, #set .stack { gap: 10px; }
+  #ask { justify-self: end; justify-content: center; width: 38px; padding: 0; } #ask span { display: none; }
+  .board .body { padding: 10px 2px 10px 10px; } .board .areas, #set, #set .stack { gap: 10px; }
   .board #inspect { inset: 60px 8px 70px; width: auto; } #agents #side { width: auto; justify-self: stretch; margin: 8px; } #docks { padding-right: 8px; } #dock { padding-inline: 8px; } #toast { bottom: 74px; }
 }
 @media (min-width: 641px) and (max-width: 760px) { body { grid-template-columns: 70px minmax(0, 1fr); } #screens, #foot { padding-inline: 5px; } .board :is(#screens, #foot) button { font-size: 11.5px; } }
 /* The top bar is solid: the title, the search next to it, then how much of each plan is gone. Only the search gives way when the window gets narrow. */
-#head { grid-template-columns: auto minmax(38px, 1fr) auto !important; } #title { min-width: 100px; white-space: nowrap; } #ask { width: 100%; max-width: 440px; overflow: hidden; } #ask span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #ask kbd { margin-left: auto; }
+#head { grid-template-columns: auto minmax(38px, 1fr) auto !important; } #title { min-width: var(--title, 100px); white-space: nowrap; } #title i { display: inline-block; font-style: normal; text-align: center; } #ask { width: 100%; max-width: 440px; overflow: hidden; } #ask span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #ask kbd { margin-left: auto; }
 .board #head, .board #brand { background: var(--plate) !important; border-bottom: 1px solid var(--edge) !important; } .board #brand { height: 60px; }
-#right { justify-self: end; display: flex; align-items: center; gap: 12px; } .board #new { min-height: 38px; border-radius: 9px; }
+#right { justify-self: end; display: flex; align-items: center; gap: 12px; }
 /* One box, as high as the search and the button beside it */
 #plans { display: flex; height: 38px; border: 1px solid var(--edge); border-radius: 9px; background: var(--glass); overflow: hidden; } #plans:empty { display: none; }
 .plan { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; transition: background .1s; } .plan + .plan { border-left: 1px solid var(--edge); } .plan:hover, .plan[aria-expanded=true] { background: color-mix(in srgb, var(--plate) 86%, rgb(var(--glow))); } .plan:focus-visible { outline-offset: -2px; }
@@ -334,8 +336,7 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
 .cap i { display: block; height: 5px; margin: 7px 0 6px; border-radius: 3px; background: rgba(var(--glow), .14); overflow: hidden; } .cap i::before { content: ""; display: block; width: var(--w); height: 100%; border-radius: 3px; background: var(--ink); } .cap.over i::before { background: var(--bad); }
 #plan footer { margin-top: 6px; padding: 11px 16px 14px; border-top: 1px solid var(--hair); } #plan footer p { margin-bottom: 10px; font-size: 13px; line-height: 1.4; color: var(--soft); }
 @media (max-width: 1000px) { #plans:has(:nth-child(3)) em { display: none; } #plans:has(:nth-child(3)) .plan { padding: 0 6px; } }
-@media (max-width: 780px) { #new span { display: none; } #new { width: 38px; padding: 0; } }
-@media (max-width: 640px) { #head { grid-template-columns: minmax(0, 1fr) auto 38px 38px !important; gap: 8px !important; } #right { display: contents; } #plans { order: 1; } #ask { order: 2; } #new { order: 3; } .board :is(#ask, #new) { width: 38px; height: 38px; min-height: 0; border-radius: 9px; } #title { min-width: 0; } .plan { padding: 0 5px; } .plan em { display: none; } }
+@media (max-width: 640px) { #head { grid-template-columns: minmax(0, 1fr) auto 38px !important; gap: 8px !important; } #right { display: contents; } #plans { order: 1; } #ask { order: 2; } .board #ask { width: 38px; height: 38px; min-height: 0; border-radius: 9px; } #title { min-width: 0; } .plan { padding: 0 5px; } .plan em { display: none; } }
 /* An agent's checklist: one thin piece for each step, and the share that is finished */
 .steps { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); } .steps i { display: flex; flex: 0 1 96px; gap: 2px; min-width: 0; } .steps u { flex: 1 1 0; min-width: 1px; height: 3px; border-radius: 2px; background: rgba(var(--tint), .2); transition: background .25s; } .steps .done { background: var(--fin); } .steps .now { background: var(--go); }
 #core .far { font-size: 12.5px; line-height: 1.2; color: var(--soft); } .far b { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; } .node .far { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--soft); } #core:has(.far:not([hidden])) .kind { display: none; } #core .use { font-size: 12px; line-height: 1.2; color: var(--soft); font-variant-numeric: tabular-nums; } #core.small .use { display: none; } #core.small .far { font-size: 0; } #core.small .far b { font-size: 13px; }
@@ -365,6 +366,15 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
 @media (max-width: 860px) and (max-height: 640px) { #wiz { grid-template-rows: minmax(0, 1fr); } #wiz-ring { display: none; } }
 @media (max-width: 460px) { #wiz .looks { grid-template-columns: repeat(2, minmax(0, 1fr)); } #wiz-foot .b { padding: 0 16px; } #wiz .facts span { min-width: 74px; } }
 @media (max-height: 640px) { #wiz .facts { margin-top: 14px; } #wiz .facts li { min-height: 36px; } #wiz-foot { margin-top: 14px; } #wiz .looks { margin-top: 12px; } #wiz .look svg { height: 44px; } #wiz .look b { height: 30px; } }
+/* Tokens: the sum first, then a line for each tool. With it This PC is taller than the window, so the whole page scrolls. */
+#computer .areas:has(#tokens-area:not([hidden])) { height: auto; min-height: 100%; grid-template-rows: auto; } #computer .areas:has(#tokens-area:not([hidden])) #pclist { overflow: visible; }
+.tok-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 40px; padding-bottom: 16px; } .tok-sum b { display: block; font-size: 30px; font-weight: 640; line-height: 1.1; letter-spacing: -.02em; } .tok-sum span { display: block; margin-top: 4px; font-size: 13px; color: var(--soft); }
+.tok-days { flex: 1 1 240px; display: flex; align-items: flex-end; gap: 3px; height: 54px; max-width: 520px; margin-left: auto; } .tok-days i { position: relative; flex: 1 1 0; height: 100%; } .tok-days i::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(2px, var(--h)); border-radius: 2px 2px 0 0; background: rgba(var(--glow), .2); transition: background .15s; } .tok-days .on::before { background: var(--a); } .tok-days i:hover::before { background: var(--ink); }
+.tok-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) 110px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--hair); } .tok-row h4 { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; } .tok-row strong { font-size: 17px; font-weight: 640; text-align: right; }
+.tok-cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 14px; } .tok-cells b { display: block; font-size: 15px; font-weight: 620; } .tok-cells span { font-size: 12.5px; color: var(--soft); }
+.tok-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 13px; line-height: 1.45; color: var(--soft); } .tok-foot > span { flex: 1 1 320px; } .tok-foot span b { color: var(--ink); } .tok-foot label { display: flex; align-items: center; gap: 10px; white-space: nowrap; } .tok-foot .field { position: relative; } .tok-foot .field { display: flex; align-items: center; gap: 6px; color: var(--ink); } #paid { width: 92px; }
+.spent > span small { font-weight: 400; } .spent p { display: grid; grid-template-columns: 1fr 72px 76px; gap: 8px; margin-top: 6px; font-size: 13.5px; color: var(--soft); } .spent p b { color: var(--ink); text-align: right; } .spent p em { font-style: normal; text-align: right; color: var(--ink); }
+@media (max-width: 760px) { .tok-row { grid-template-columns: minmax(0, 1fr) auto; } .tok-cells { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); } .tok-days { margin-left: 0; flex-basis: 100%; } }
 #deck::after { transition: opacity .16s; } .flush #deck::after { opacity: 0; }
 </style>
 </head>
@@ -378,7 +388,7 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
   <nav id="links" aria-label="Pinned projects"></nav>
   <nav id="foot" aria-label="Settings"></nav>
 </aside>
-<header id="head"><h2 id="title">Overview</h2><button id="ask" aria-label="Go to a project or run something"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>Search projects and actions</span><kbd>Ctrl K</kbd></button><div id="right"><div id="plans" role="group" aria-label="Usage limits"></div><button class="b main" id="new" aria-label="New project"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>New project</span></button></div></header>
+<header id="head"><h2 id="title">Overview</h2><button id="ask" aria-label="Go to a project or run something"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span>Search projects and actions</span><kbd>Ctrl K</kbd></button><div id="right"><div id="plans" role="group" aria-label="Usage limits"></div></div></header>
 <section id="plan" aria-label="Usage limits" hidden></section>
 <main id="deck">
   <div class="page" id="home">
@@ -405,6 +415,7 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
       <section class="area " id="pc-trace-area"><header><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5h12M2.5 9.5l3-4 3 3 2-3.5 3 2"/></svg><h3>CPU, last five minutes</h3></header><div id="pc-trace"></div></section>
       <section class="area " id="pc-drives-area"><header><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/></svg><h3>Drives</h3></header><div id="pc-drives"></div></section>
       <section class="area " id="pc-fans-area"><header><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="1.3"/><path d="M8 6.7c-2-2.5-1-4.5 1-4.4 1.800 .2 1.500 2.600-.2 4.600M9.200 8.500c3.100-.5 4.300 1.300 3.200 3-1 1.500-3 .2-3.800-2.200M6.900 8.700c-1.100 3-3.200 3.100-4.200 1.400-.8-1.600 1.300-2.700 3.900-2.300"/></svg><h3>Fans</h3></header><div id="pc-fans"></div></section>
+      <section class="area full" id="tokens-area" hidden><header><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V9M6.300 13V5M9.700 13V7.500M13 13V3"/></svg><h3>Tokens</h3><div class="tabwrap"><div class="tabs" id="toktabs" role="group" aria-label="Period"></div></div></header><div id="tokens"></div></section>
       <section class="area full"><header><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.500 4h8M5.500 8h8M5.500 12h8M2.500 4h.01M2.500 8h.01M2.500 12h.01"/></svg><h3>What is using it</h3><div class="tabwrap"><div class="tabs" id="pctabs" role="group" aria-label="Show"></div></div></header><div id="pclist"></div></section>
     </div></div>
   </div>
@@ -579,8 +590,8 @@ const Draw = (() => {
     blades: r => sprite('blades', r * 1.48, c => { for (const [a, b, w, o] of [[.1, 1.25, 2, .5], [1.45, 1.62, 2.5, .85], [2.2, 3.9, 1.2, .55], [4.2, 4.9, 2, .35], [5.15, 5.24, 3.5, .85], [5.33, 5.42, 3.5, .6]]) { c.lineCap = 'butt'; arc(c, r * 1.41, a, b, w, tone("glow", o)); } }),
     dots: r => sprite('dots', r * 1.64, c => { c.lineCap = 'butt'; c.setLineDash([2, 7]); arc(c, r * 1.6, 0, TAU, 2, tone("glow", .3)); c.setLineDash([]); }),
     outer: r => sprite('outer', r * 1.76, c => { c.lineCap = 'butt'; for (const a of [.4, 2.5, 4.6]) { arc(c, r * 1.68, a, a + .75, 1, tone("glow", .7)); for (const e of [a, a + .75]) line(c, [Math.cos(e) * r * 1.68, Math.sin(e) * r * 1.68], [Math.cos(e) * r * 1.62, Math.sin(e) * r * 1.62]); } }),
-    // A light with a long tail that runs round between the rings
-    sweep: r => sprite('sweep', r * 1.56, c => { const n = 40, long = 1.9; c.lineCap = 'butt'; for (let i = 0; i < n; i++) arc(c, r * 1.51, i / n * long, (i + 1.1) / n * long, 1.6, tone("glow", .85 * (i / n) ** 2)); c.fillStyle = T.a; c.beginPath(); c.arc(Math.cos(long) * r * 1.51, Math.sin(long) * r * 1.51, 2, 0, TAU); c.fill(); }),
+    // A light that runs round between the rings and fades out at both ends
+    sweep: r => sprite('sweep', r * 1.56, c => { const n = 40, long = 1.9; c.lineCap = 'butt'; for (let i = 0; i < n; i++) arc(c, r * 1.51, i / n * long, (i + 1.1) / n * long, 1.6, tone("glow", .7 * Math.sin((i + .5) / n * Math.PI) ** 2)); }),
     ticks: r => sprite('ticks', r * 1.14, c => { c.lineCap = 'butt'; c.setLineDash([1, r * TAU * 1.105 / 72 - 1]); arc(c, r * 1.105, 0, TAU, r * .035, tone("glow", .34)); c.setLineDash([]); }),
   };
   // One piece of ring for each agent, in the colour of its state: the whole team at one look
@@ -624,16 +635,9 @@ const Draw = (() => {
   function along(p, t) { const d = p[p.length - 1].d * t; let i = 1; while (i < p.length - 1 && p[i].d < d) i++; const a = p[i - 1], b = p[i], f = b.d > a.d ? (d - a.d) / (b.d - a.d) : 1; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; }
   function link(c, p, col, a, w = 1) { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)); c.strokeStyle = rgba(col, a); c.lineWidth = w; c.stroke(); }
   const spark = (col, r) => sprite('s' + col, r, (c, q) => { c.fillStyle = col; c.beginPath(); c.arc(0, 0, q * .34, 0, TAU); c.fill(); });
-  function beam(c, p, col, t) {                                  // t: 0 to 1, how far the head has come
-    const tail = Math.max(0, t - .42), n = 14; c.lineCap = 'round';
-    for (let i = 0; i < n; i++) { const a = along(p, tail + (t - tail) * i / n), b = along(p, tail + (t - tail) * (i + 1) / n); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.strokeStyle = rgba(col, (i + 1) / n); c.lineWidth = 2.5; c.stroke(); }
-    const h = along(p, t); put(c, spark(col, 20), h.x, h.y); return h;
-  }
-  function pulse(c, p, col, t, a = 1, long = .2) {
-    const from = Math.max(0, t - long), n = 7; let q = along(p, from); c.lineCap = 'round';
-    for (let i = 1; i <= n; i++) { const w = along(p, from + (t - from) * i / n); c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(w.x, w.y); c.strokeStyle = rgba(col, a * (i / n) ** 1.6); c.lineWidth = 1.7; c.stroke(); q = w; }
-    put(c, spark(col, 6), q.x, q.y, 0, a);
-  }
+  // Plain dots that glide along their line, without a tail
+  function beam(c, p, col, t) { link(c, p, col, .3, 1.2); const h = along(p, t); put(c, spark(col, 13), h.x, h.y); return h; }   // t: 0 to 1, how far it has come
+  function pulse(c, p, col, t, a = 1) { const q = along(p, t); put(c, spark(col, 7), q.x, q.y, 0, a); }
   function burst(c, at, col, t, r) { c.save(); c.translate(at.x, at.y); arc(c, r * (1 + t * 1.5), 0, TAU, 2 * (1 - t) + .3, rgba(col, 1 - t)); c.restore(); }
   function mini(cv, size, kinds, state) {
     const c = cv.getContext('2d'); c.setTransform(ratio, 0, 0, ratio, 0, 0); c.clearRect(0, 0, size, size); const m = size / 2;
@@ -649,7 +653,7 @@ sessionStorage.setItem("squadron", TOKEN); window.history.replaceState(null, "",
 const $ = id => document.getElementById(id);
 const saved = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
-const ui = { screen: "Overview", group: "All", open: null, find: "", sure: null, busy: null, details: {}, hover: null, pins: saved("pins", []), sort: saved("sort", { by: "status", back: false }), pcTab: "CPU", parts: saved("parts", {}) };
+const ui = { screen: "Overview", group: "All", open: null, find: "", sure: null, busy: null, details: {}, hover: null, pins: saved("pins", []), sort: saved("sort", { by: "status", back: false }), pcTab: "CPU", tokTab: "30 days", parts: saved("parts", {}) };
 let data = null, crew = [], places = [];
 const history = [];
 
@@ -867,8 +871,13 @@ function plans() {
   const last = x.limits.length ? Math.max(...x.limits.map(u => u.last)) : 0, when = last && (aged({ last }) || "just now");
   const row = u => `<div class="cap ${past(u.used, "usage") ? "over" : ""}"><span>${esc(u.window ? upper(u.window) : u.name)}<b class="num">${Math.round(u.used)}%</b></span><i style="--w:${Math.max(u.used > 0 ? 1 : 0, Math.min(100, u.used)).toFixed(0)}%"></i>${starts(u) ? `<small>Resets ${esc(starts(u))}${u.resets_at ? `, in ${until(u.resets_at)}` : ""}</small>` : ""}</div>`;
   const note = (name, text) => `<div class="cap"><span>${esc(name)}</span><small>${text}</small></div>`;
-  draw("plan", `<header>${logo(x.name)}<h3>${esc(x.name)}</h3></header>${x.limits.map(row).join("")}${x.fresh.map(name => note(upper(name.replace(x.name, "").trim() || name), "Started again. The new number shows after the next answer.")).join("")}${x.name === "Claude" && claudeApp() ? note("Claude desktop app", "Not available. The app does not share its number, and it can be on another account than the one above. The app itself shows it.") : ""}<footer>${last ? `<p>${x.name === "Claude" && x.limits.some(u => u.tool) ? `Saved ${when} by Claude Code, for the account VS Code and terminals use.` : x.limits.some(u => u.tool) ? `Saved ${when} by ${esc(x.name)}.` : `Reported ${when}.`}</p>` : ""}<button class="b" data-act="screen" data-value="Settings" data-key="plan-set">Set a warning</button></footer>`);
+  draw("plan", `<header>${logo(x.name)}<h3>${esc(x.name)}</h3></header>${x.limits.map(row).join("")}${x.fresh.map(name => note(upper(name.replace(x.name, "").trim() || name), "Started again. The new number shows after the next answer.")).join("")}${spentBy(x.name)}${x.name === "Claude" && claudeApp() ? note("Claude desktop app", "Not available. The app does not share its number, and it can be on another account than the one above. The app itself shows it.") : ""}<footer>${last ? `<p>${x.name === "Claude" && x.limits.some(u => u.tool) ? `Saved ${when} by Claude Code, for the account VS Code and terminals use.` : x.limits.some(u => u.tool) ? `Saved ${when} by ${esc(x.name)}.` : `Reported ${when}.`}</p>` : ""}<button class="b" data-act="screen" data-value="Settings" data-key="plan-set">Set a warning</button></footer>`);
   placePlan();
+}
+// Today and the last 30 days, with the estimated cost on the API
+function spentBy(name) {
+  askTokens(); const rows = SPANS.map((s, i) => [s, tokens?.spans[i].find(t => t.name === name)]).filter(r => r[1]); if (!rows.length) return "";
+  return `<div class="cap spent"><span>Tokens<small>on the API</small></span>${rows.map(([s, t]) => `<p><span>${s}</span><b class="num">${many(allTokens(t))}</b><em class="num">${t.cost || !t.unknown ? money(t.cost) : "–"}</em></p>`).join("")}</div>`;
 }
 function showPlan(name) {
   const was = plan; plan = name; $("plan").hidden = !name; if (was === name) return;
@@ -904,7 +913,7 @@ function tabs(id, names, chosen, act, count) {
   const box = $(id), tab = box.querySelector("[aria-pressed=true]"), ink = box.querySelector(".ink"), to = tab ? [tab.offsetLeft, tab.offsetWidth] : [3, 0], from = box.at;
   if (tab && String(from) !== String(to)) { const wrap = box.parentElement; if (tab.offsetLeft < wrap.scrollLeft + 24 || tab.offsetLeft + tab.offsetWidth > wrap.scrollLeft + wrap.clientWidth - 24) wrap.scrollTo({ left: tab.offsetLeft - 40, behavior: from ? "smooth" : "auto" }); }
   ink.style.transform = `translateX(${to[0]}px)`; ink.style.width = to[1] + "px"; box.at = to;
-  if (from && from[1] && String(from) !== String(to)) requestAnimationFrame(() => swap($(id === "tabs" ? "list" : "pclist"), to[0] < from[0] ? -1 : 1)), glide(ink, [{ transform: `translateX(${from[0]}px)`, width: from[1] + "px" }, {}], 180);
+  if (from && from[1] && String(from) !== String(to)) requestAnimationFrame(() => swap($({ tabs: "list", toktabs: "tokens" }[id] || "pclist"), to[0] < from[0] ? -1 : 1)), glide(ink, [{ transform: `translateX(${from[0]}px)`, width: from[1] + "px" }, {}], 320);
 }
 
 
@@ -1031,8 +1040,33 @@ function computer() {
   draw("pc-trace", trace()); draw("pc-drives", drives()); draw("pc-fans", cooling());
   const docker = data.docker.status !== "missing"; if (!docker && ui.pcTab === "Docker") ui.pcTab = "CPU";
   tabs("pctabs", ["CPU", "Memory", "Agents", ...(docker ? ["Docker"] : [])], ui.pcTab, "pctab");
-  draw("pclist", pcTable(ui.pcTab));
+  draw("pclist", pcTable(ui.pcTab)); askTokens(); drawTokens();
 }
+// ---- Tokens: what the agents used, and what that would have cost without a plan
+const SPANS = ["Today", "7 days", "30 days"];
+let tokens = null, tokensAt = 0;
+function askTokens() {
+  if (Date.now() - tokensAt < (tokens?.ready ? 60000 : 4000)) return; tokensAt = Date.now();
+  call(`/api/tokens?offset=${-new Date().getTimezoneOffset()}`).then(async t => { await settled(); tokens = t; if (ui.screen === "This PC") drawTokens(); if (plan) plans(); }).catch(() => {});
+}
+const many = n => n < 1000 ? String(n) : n < 1e6 ? `${(n / 1e3).toFixed(n < 1e4 ? 1 : 0)}K` : n < 1e9 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)}M` : `${(n / 1e9).toFixed(n < 1e10 ? 2 : 1)}B`;
+const money = n => n > 0 && n < .01 ? "under $0.01" : "$" + n.toLocaleString("en-US", n < 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
+const allTokens = t => t.input + t.written + t.cached + t.output;
+function drawTokens() {
+  const box = $("tokens-area"), month = tokens?.spans[2] || []; box.hidden = !tokens || (tokens.ready && !month.length); if (box.hidden) return;
+  tabs("toktabs", SPANS, ui.tokTab, "toktab");
+  const list = tokens.spans[SPANS.indexOf(ui.tokTab)], cost = sum(list, "cost"), all = list.reduce((n, t) => n + allTokens(t), 0), unknown = sum(list, "unknown"), most = Math.max(.01, ...tokens.days), paid = set.paid || 0, spent = sum(month, "cost");
+  const date = i => new Date(Date.now() - (29 - i) * 864e5).toLocaleDateString("en-US", { month: "short", day: "numeric" }), first = { Today: 29, "7 days": 23, "30 days": 0 }[ui.tokTab];
+  const cell = (n, name) => `<div><b class="num" title="${n.toLocaleString("en-US")}">${many(n)}</b><span>${name}</span></div>`;
+  draw("tokens", `<div class="tok-top"><div class="tok-sum"><b class="num">${money(cost)}</b><span>is about what this would have cost on the API${tokens.ready ? "" : ", so far"}</span></div><div class="tok-sum"><b class="num">${many(all)}</b><span>tokens${list.length ? "" : ". Nothing yet"}</span></div>
+    <div class="tok-days" role="img" aria-label="Estimated API cost for each of the last 30 days, ${money(Math.max(...tokens.days))} at most">${tokens.days.map((n, i) => `<i class="${i >= first ? "on" : ""}" style="--h:${n ? Math.max(3, 100 * n / most).toFixed(1) : 0}%" title="${date(i)}: ${money(n)}"></i>`).join("")}</div></div>
+    ${list.map(t => `<div class="tok-row"><h4>${logo(t.name)}${esc(t.name)}</h4><div class="tok-cells">${cell(t.input + t.written, "new in")}${cell(t.cached, "from cache")}${cell(t.output, "out")}${t.read || t.changed ? cell(t.read, "files read") + cell(t.changed, "file edits") : ""}</div><strong class="num">${t.cost || !t.unknown ? money(t.cost) : "no price"}</strong></div>`).join("")}
+    <div class="foot tok-foot"><span>${tokens.ready ? "" : `Still counting the last 30 days, ${tokens.percent}% done. `}${paid && tokens.ready ? (spent > paid ? `Your plans saved you about <b>${money(spent - paid)}</b> in the last 30 days. ` : `In the last 30 days the API would have been about ${money(paid - spent)} cheaper than your plans. `) : ""}An estimate from the chats on this PC and the public prices of December 30, 2026.${unknown ? ` ${many(unknown)} tokens went to models without a public price, and are not in the cost.` : ""}</span><label>You pay a month <span class="field">$<input id="paid" type="number" min="0" max="100000" step="1" inputmode="decimal" placeholder="0" value="${paid || ""}" aria-label="What you pay a month for all plans together, in dollars"></span></label></div>`);
+}
+$("tokens").addEventListener("change", async event => {
+  if (event.target.id !== "paid") return; const n = Math.max(0, Math.min(1e5, +event.target.value || 0));
+  try { Object.assign(set, await call("/api/settings", { paid: n })); drawTokens(); } catch (error) { toast(error.message); }
+});
 $("computer").addEventListener("pointermove", event => {
   const svg = event.target.closest("#trace")?.querySelector("svg"), was = ui.hover;
   if (svg) { const r = svg.getBoundingClientRect(); ui.hover = Math.max(0, Math.min(1, (event.clientX - r.left) / r.width)); } else ui.hover = null;
@@ -1078,7 +1112,7 @@ function take(m, show) {
 }
 
 // ---- what is on the display
-let team = [], lead = null, past = []; const full = {};
+let team = [], lead = null, past = [], allPast = false; const full = {};
 function render() {
   const by = new Map(); for (const a of agents.values()) { if (!by.has(a.proj)) by.set(a.proj, []); by.get(a.proj).push(a); }
   const order = [...by].sort((x, y) => y[1].filter(busy).length - x[1].filter(busy).length || awake(y[1]) - awake(x[1]) || y[1].length - x[1].length || (x[0] < y[0] ? -1 : 1));
@@ -1133,8 +1167,16 @@ function marks() {
     if (box.children[i] !== n.li) box.insertBefore(n.li, box.children[i] || null);
   });
   for (const [id, n] of nodes) if (!team.includes(n.a) || agents.get(id) !== n.a) { n.li.remove(); nodes.delete(id); }
-  const ol = $('#past ul'), key = past.map(a => a.id + a.w).join() + pick + only; $('#past').hidden = !past.length;
-  if (ol.key !== key) { ol.key = key; ol.replaceChildren(...past.map(a => { const li = el('li'), b = btn(a.name, () => choose(pick === a.id ? '' : a.id), `${a.w === 'Finished' ? '' : 'halt'}${pick === a.id ? ' sel' : ''}${only && only !== 'done' ? ' dim' : ''}`); b.dataset.id = a.id; b.title = `${a.w} ${ago(a.since)}`; li.append(b); return li; })); }
+  // Two rows of what is done, and the rest when asked for
+  const ol = $('#past ul'), cols = Math.max(1, Math.min(6, Math.floor(($('#main').clientWidth - 48) / 230))), room = Math.max(4, cols * 2), few = !allPast && past.length > room, shown = few ? past.slice(0, room - 1) : past;
+  const key = shown.map(a => a.id + a.w + ago(a.since)).join() + pick + only + cols + past.length + allPast; $('#past').hidden = !past.length;
+  if (ol.key !== key) {
+    ol.key = key; ol.style.setProperty('--n', cols); $('#past h2').replaceChildren('Finished lately', el('span', '', past.length)); const had = document.activeElement?.closest('#past button')?.dataset.id;
+    const item = (id, kind, mark, name, when, go) => { const li = el('li'), b = btn('', go, kind), nm = el(id ? 'b' : 'span', 'cut', name); b.dataset.id = id; b.innerHTML = mark; b.append(nm); if (when) b.append(el('time', '', when)); li.append(b); return li; };
+    ol.replaceChildren(...shown.map(a => { const ok = a.w === 'Finished', li = item(a.id, `${ok ? '' : 'halt'}${pick === a.id ? ' sel' : ''}${only && only !== 'done' ? ' dim' : ''}`, icon(ok ? 'check' : 'stop'), a.name, ago(a.since).replace(' ago', ''), () => choose(pick === a.id ? '' : a.id)); li.firstChild.title = `${a.name}\n${a.w} ${ago(a.since)}`; return li; }),
+      ...(few || (allPast && past.length > room) ? [item('', 'more', '', few ? `${past.length - shown.length} more` : 'Show less', '', () => { allPast = !allPast; ol.key = ''; build(); place(); })] : []));
+    if (had !== undefined) ol.querySelector(`[data-id="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+  }
 }
 
 // ---- where everything stands
@@ -1227,7 +1269,7 @@ function shine(c, b, ms, still) {
   const from = where(b.h.from), to = where(b.h.to), col = BEAM[b.h.type]; if (!from && !to) return;
   const door = q => ({ x: geo.w - 10, y: Math.max($('#main').scrollTop + 10, q.y - 80), r: 8 }), p = path(from || door(to), to || door(from)), t = still ? 1 : Math.min(1, (ms - b.t0) / 1900), e = t * t * (3 - 2 * t), age = (ms - b.t0 - 1900) / (b.life - 1900);
   c.globalCompositeOperation = 'lighter'; let at;
-  if (t < 1) at = Draw.beam(c, p, col, e); else { at = p[p.length - 1]; Draw.link(c, p, col, still ? .9 : Math.max(0, .75 * (1 - age)), 1.8); if (!still && age < .3) Draw.burst(c, to && to.core ? to : at, col, age / .3, to ? to.r : 12); }
+  if (t < 1) at = Draw.beam(c, p, col, e); else { at = p[p.length - 1]; Draw.link(c, p, col, still ? .9 : Math.max(0, .3 * (1 - age)), still ? 1.8 : 1.2); if (!still && age < .3) Draw.burst(c, to && to.core ? to : at, col, age / .3, to ? to.r : 12); }
   c.globalCompositeOperation = 'source-over';
   if (still) at = Draw.along(p, .5); b.chip.hidden = false; if (!b.w) { b.w = b.chip.offsetWidth; b.hh = b.chip.offsetHeight; }
   b.chip.style.transform = `translate(${Math.max(4, Math.min(geo.w - b.w - 4, at.x - b.w / 2))}px, ${Math.max(4, at.y - b.hh - 26)}px)`;
@@ -1290,7 +1332,7 @@ const shown = () => [...$('#dock').children].filter(b => !b.hidden).map(b => [..
 let moving = false;
 async function slide(id, way) {
   if (moving || id === view) return; moving = true; const ids = shown(), box = $('#main'); way ||= ids.indexOf(id) > ids.indexOf(view) ? 1 : -1;
-  try { await glide(box, [{}, { transform: `translateX(${-way * 100}%)` }], 150, 'cubic-bezier(.6, 0, .9, .5)'); go(id); Draw.arrive(way); docks.get(id)?.b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); await glide(box, [{ transform: `translateX(${way * 100}%)` }, {}], 250, 'cubic-bezier(.1, .5, .2, 1)'); } finally { moving = false; }
+  try { await glide(box, [{}, { transform: `translateX(${-way * 100}%)` }], 260, 'cubic-bezier(.6, 0, .9, .5)'); go(id); Draw.arrive(way); docks.get(id)?.b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); await glide(box, [{ transform: `translateX(${way * 100}%)` }, {}], 420, 'cubic-bezier(.1, .5, .2, 1)'); } finally { moving = false; }
 }
 function step(way) { const ids = shown(); if (ids.length > 1) slide(ids[(ids.indexOf(view) + way + ids.length) % ids.length], way); }
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
@@ -1306,19 +1348,22 @@ return { take, choose, go, step, escape, pause: stop };
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const glide = (el, frames, ms = 140, easing = "cubic-bezier(.2, .8, .2, 1)") => el && !still.matches ? el.animate(frames, { duration: ms, easing }).finished.catch(() => {}) : null;
 const flat = matchMedia("(max-width: 640px)"), ORDER = ["Overview", "Projects", "Agents", "This PC", "Settings"], facing = () => document.querySelector("#deck > :not([hidden])");
+// How long a switch between screens takes. Fresh numbers wait until it is over, so nothing changes on the way.
+const TRAVEL = 440; let landed = 0; const settled = () => { const left = landed - performance.now(); return left > 0 ? new Promise(done => setTimeout(done, left)) : null; };
 function show(screen) {
   const from = ui.screen, way = ORDER.indexOf(screen) < ORDER.indexOf(from) ? -1 : 1, old = from !== screen && !still.matches ? facing() : null, shape = old && getComputedStyle(old).display;
-  if (from !== screen) document.documentElement.style.setProperty("--way", way);
+  if (from !== screen) { document.documentElement.style.setProperty("--way", way); if (old) landed = performance.now() + TRAVEL + 60; }
   // A long list first gets the rows you can see, so the slide starts at once, and the rest right after it
-  if (screen === "Projects" && from !== screen) { brief = Math.ceil(innerHeight / 41); clearTimeout(show.rest); show.rest = setTimeout(() => { brief = 0; if (ui.screen === "Projects") projects(); }, still.matches ? 0 : 460); }
+  if (screen === "Projects" && from !== screen) { brief = Math.ceil(innerHeight / 41); clearTimeout(show.rest); show.rest = setTimeout(() => { brief = 0; if (ui.screen === "Projects") projects(); }, still.matches ? 0 : TRAVEL + 80); }
   ui.screen = screen; if (screen === "Agents") ui.open = null; render(); if (screen === "Agents") pollTeam();
   if (from === screen) return; const page = facing(); if (old && old !== page) carry(old, page, way, shape); Draw.arrive(way);
-  page.querySelectorAll(".area").forEach((el, i) => { el.style.setProperty("--n", Math.min(i, 8)); const n = el.querySelector(".orb b span"); if (n) count(n, 40 + i * 12); });
+  page.querySelectorAll(".area .orb b span").forEach((n, i) => count(n, 200 + i * 50));
 }
 // Both screens move as one sheet. The old one stays in sight until it has left.
 function carry(old, page, way, shape) {
-  page.left?.(); const time = { duration: 400, easing: "cubic-bezier(.6, 0, .2, 1)" }, axis = flat.matches ? "X" : "Y"; old.classList.add("leaving"); old.style.setProperty("display", shape, "important");
-  const out = old.animate([{ transform: "none" }, { transform: `translate${axis}(${-way * 100}%)` }], time); page.animate([{ transform: `translate${axis}(${way * 100}%)` }, { transform: "none" }], time);
+  // One that is still on its way goes on from where it is
+  const time = { duration: TRAVEL, easing: "cubic-bezier(.83, 0, .17, 1)" }, axis = flat.matches ? "X" : "Y", from = page.left ? getComputedStyle(page).transform : `translate${axis}(${way * 100}%)`, at = getComputedStyle(old).transform; page.left?.(); old.classList.add("leaving"); old.style.setProperty("display", shape, "important");
+  const out = old.animate([{ transform: at }, { transform: `translate${axis}(${-way * 100}%)` }], time); page.animate([{ transform: from }, { transform: "none" }], time);
   old.left = () => { old.left = null; out.cancel(); old.classList.remove("leaving"); old.style.removeProperty("display"); }; out.finished.then(() => old.left?.(), () => {});
 }
 // The marker in the menu stands behind the screen that is open
@@ -1340,37 +1385,49 @@ function opening() {
   let { left: x, top: y, right: a, bottom: b } = $("deck").getBoundingClientRect(), r = 18; const w = innerWidth, h = innerHeight, el = $("frame"), plain = ui.screen === "This PC";
   // This PC has no opening: its cards lie on the glass itself. The opening closes along with the screen that leaves.
   if (plain) { r = 0; if (getComputedStyle(document.documentElement).getPropertyValue("--way") < 0) y = b; else b = y; }
-  if (el.plain !== undefined && el.plain !== plain) { el.style.transition = "clip-path var(--travel)"; clearTimeout(el.done); el.done = setTimeout(() => el.style.transition = "", 460); } el.plain = plain; document.body.classList.toggle("flush", plain);
+  if (el.plain !== undefined && el.plain !== plain) { el.style.transition = "clip-path var(--travel)"; clearTimeout(el.done); el.done = setTimeout(() => el.style.transition = "", TRAVEL + 60); } el.plain = plain; document.body.classList.toggle("flush", plain);
   el.style.clipPath = `path(evenodd, "M0 0H${w}V${h}H0ZM${x + r} ${y}H${a - r}A${r} ${r} 0 0 1 ${a} ${y + r}V${b - r}A${r} ${r} 0 0 1 ${a - r} ${b}H${x + r}A${r} ${r} 0 0 1 ${x} ${b - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`;
 }
 new ResizeObserver(opening).observe($("deck")); addEventListener("resize", opening);
 // A number runs up to its reading. A fresh reading that arrives meanwhile wins.
-function count(el, wait, ms = 240) {
-  const to = Number(el.textContent); if (still.matches || !to) return; let mine = el.textContent = "0", began = 0;
-  setTimeout(function step() { if (el.textContent !== mine) return; began ||= performance.now(); const f = Math.min(1, (performance.now() - began) / ms); mine = el.textContent = String(Math.round(to * (1 - (1 - f) ** 3))); if (f < 1) setTimeout(step, 30); }, wait);
+function count(el, wait, ms = 700) {
+  // It keeps its number of digits, so what stands beside it stays in place
+  const to = Number(el.textContent), low = to < 10 ? 0 : 10 ** (String(Math.round(to)).length - 1); if (still.matches || !to) return; let mine = el.textContent = String(low), began = 0;
+  setTimeout(function step() { if (el.textContent !== mine) return; began ||= performance.now(); const f = Math.min(1, (performance.now() - began) / ms); mine = el.textContent = String(Math.round(low + (to - low) * (1 - (1 - f) ** 3))); if (f < 1) setTimeout(step, 30); }, wait);
 }
 // Another tab: its rows slide in from the side it is on, one just after the other
 function swap(panel, way = 1) {
   if (!panel || still.matches) return; panel.style.overflowX = "clip"; let last;
-  [...panel.querySelectorAll("tbody tr")].slice(0, 24).forEach((row, i) => last = row.animate([{ opacity: 0, transform: `translateX(${way * (34 + Math.min(i, 12) * 5)}px)` }, {}], { duration: 180, delay: Math.min(i, 12) * 6, fill: "backwards", easing: "cubic-bezier(.2, .8, .2, 1)" }));
+  [...panel.querySelectorAll("tbody tr")].slice(0, 24).forEach((row, i) => last = row.animate([{ opacity: 0, transform: `translateX(${way * (34 + Math.min(i, 12) * 5)}px)` }, {}], { duration: 340, delay: Math.min(i, 12) * 12, fill: "backwards", easing: "cubic-bezier(.3, 0, .15, 1)" }));
   const free = () => panel.style.overflowX = ""; last ? last.finished.then(free, free) : free();
 }
 // Opens or folds the part under a heading. The page is redrawn often, so this moves it once, on the click.
 async function unfold(key, opening, change) {
   const head = () => document.querySelector(`[data-key="${CSS.escape(key)}"]`), body = () => { const next = head()?.nextElementSibling; return next?.matches(".within") ? next : null; };
-  const run = open => { const el = body(); if (!el) return; el.style.overflow = "hidden"; const shut = { height: 0, paddingBottom: 0, opacity: 0 }, full = { height: el.offsetHeight + "px", opacity: 1 }; glide(head().querySelector("svg:last-of-type"), open ? [{ transform: "none" }, {}] : [{}, { transform: "none" }], 130); return Promise.resolve(glide(el, open ? [shut, full] : [full, shut], 130)).then(() => el.style.overflow = ""); };
+  const run = open => { const el = body(); if (!el) return; el.style.overflow = "hidden"; const shut = { height: 0, paddingBottom: 0, opacity: 0 }, full = { height: el.offsetHeight + "px", opacity: 1 }; glide(head().querySelector("svg:last-of-type"), open ? [{ transform: "none" }, {}] : [{}, { transform: "none" }], 240); return Promise.resolve(glide(el, open ? [shut, full] : [full, shut], 240)).then(() => el.style.overflow = ""); };
   if (!opening) await run(false);
   change(); render();
   if (opening) run(true);
 }
-// A screen's name fades in, its bars fill and its rows arrive in order, once per visit
+// A screen's name: its letters roll in one after the other, and each runs through others before it stops
+const LETTERS = "ABCDEFGHKLMNPRSTUVXYZabdeghknopqrsuvxyz0123456789";
+// As wide as the longest name, so the search beside it never moves
+const fitTitle = () => { const box = $("title"), probe = box.cloneNode(); probe.removeAttribute("id"); probe.style.cssText = `position: absolute; visibility: hidden; white-space: nowrap; ${["font-family", "font-size", "font-weight", "font-stretch", "letter-spacing"].map(k => `${k}: ${getComputedStyle(box).getPropertyValue(k)}`).join("; ")}`; document.body.append(probe); let wide = 0; for (const s of ORDER) { probe.textContent = named(s); wide = Math.max(wide, probe.getBoundingClientRect().width); } probe.remove(); box.style.setProperty("--title", Math.ceil(wide) + 1 + "px"); };
 function decode(box, words) {
-  box.dataset.name = words; box.setAttribute("aria-label", words); document.body.classList.remove("enter"); void document.body.offsetWidth; document.body.classList.add("enter"); clearTimeout(decode.done); decode.done = setTimeout(() => document.body.classList.remove("enter"), 640);
-  box.textContent = words; glide(box, [{ opacity: 0, transform: "translateY(calc(var(--way, 1) * 14px))" }, {}], 180);
+  box.dataset.name = words; box.setAttribute("aria-label", words); document.body.classList.remove("enter"); void document.body.offsetWidth; document.body.classList.add("enter"); clearTimeout(decode.done); decode.done = setTimeout(() => document.body.classList.remove("enter"), 1100);
+  box.textContent = words; if (still.matches || document.hidden) return;
+  const text = box.firstChild, at = i => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect(); }, wide = [...words].map((_, i) => (i + 1 < words.length ? at(i + 1).left : at(i).right) - at(i).left);
+  const cells = [...words].map((x, i) => { const c = document.createElement("i"); c.style.width = wide[i] + "px"; c.textContent = x === " " ? "\u00a0" : x; c.animate([{ opacity: 0, transform: "translateY(calc(var(--way, 1) * 20px))" }, {}], { duration: 420, delay: i * 45, fill: "backwards", easing: "cubic-bezier(.2, .7, .2, 1)" }); return c; }), began = performance.now();
+  box.replaceChildren(...cells);
+  (function roll() {
+    if (box.dataset.name !== words || cells[0].parentNode !== box) return; const t = performance.now() - began; let busy = false;
+    cells.forEach((c, i) => { if (words[i] === " ") return; const on = t < 360 + i * 45; busy ||= on; c.textContent = on ? LETTERS[Math.floor(Math.random() * LETTERS.length)] : words[i]; });
+    if (busy || t < 420 + cells.length * 45) setTimeout(roll, 55); else box.textContent = words;
+  })();
 }
 function openProject(path) {
   const other = ui.open && ui.open !== path, fresh = !ui.open; ui.open = path; render(); if (other) glide($("inspect"), [{ opacity: .3 }, {}]);
-  if ((fresh || other) && !still.matches) [...$("inspect").children].forEach((el, i) => el.animate([{ opacity: 0, transform: `translateX(${18 + Math.min(i, 10) * 4}px)` }, {}], { duration: 180, delay: Math.min(i, 10) * 8, fill: "backwards", easing: "cubic-bezier(.2, .8, .2, 1)" }));
+  if ((fresh || other) && !still.matches) [...$("inspect").children].forEach((el, i) => el.animate([{ opacity: 0, transform: `translateX(${18 + Math.min(i, 10) * 4}px)` }, {}], { duration: 320, delay: Math.min(i, 10) * 14, fill: "backwards", easing: "cubic-bezier(.2, .8, .2, 1)" }));
 }
 async function act(button) {
   const { act, value, path } = button.dataset;
@@ -1381,6 +1438,7 @@ async function act(button) {
   if (act === "agent") { show("Agents"); return Crew.choose(value); }
   if (act === "place") { show("Agents"); return Crew.go(value); }
   if (act === "pctab") ui.pcTab = value;
+  if (act === "toktab") ui.tokTab = value;
   if (act === "sort") { ui.sort = { by: value, back: ui.sort.by === value && !ui.sort.back }; save("sort", ui.sort); }
   if (act === "group") { ui.group = value; ui.find = $("find").value = ""; }
   const opening = button.getAttribute?.("aria-expanded") !== "true";
@@ -1699,7 +1757,6 @@ function newProject() {
   form.area.onchange();
   $("dialog").showModal();
 }
-$("new").onclick = newProject;
 form.area.onchange = () => { const ask = !!data?.by_hand && form.area.value === "clients"; $("client").hidden = !ask; form.client.required = ask; };
 $("cancel").onclick = () => $("dialog").close();
 form.onsubmit = async event => {
@@ -1962,12 +2019,14 @@ function retire() {
   document.body.className = "gone"; document.body.innerHTML = '<div><h1>Squadron is open in a newer window</h1><p>You can close this one.</p><button class="b">Use this window</button></div>'; document.querySelector("button").onclick = () => location.reload();
 }
 others.onmessage = retire; others.postMessage("open");
+// The bigger screens are built once ahead, so the first switch to them runs as smoothly as the next
+let warm = false;
 async function refresh() {
   clearTimeout(timer); if (retired) return;
   try {
-    const fresh = await call("/api/state"); if (retired) return; data = fresh;
+    const fresh = await call("/api/state"); await settled(); if (retired) return; data = fresh;
     history.push({ t: Date.now(), v: data.pc.cpu }); if (history.length > 200) history.shift();
-    muster(); render(); Connect.first();
+    muster(); render(); askTokens(); Connect.first(); if (!warm) { warm = true; fitTitle(); document.fonts.ready.then(fitTitle); document.fonts.onloadingdone = fitTitle; (window.requestIdleCallback || setTimeout)(() => { if (ui.screen !== "This PC") computer(); if (ui.screen !== "Settings") Settings.now(); }); }
     if (document.body.classList.contains("boot")) setTimeout(() => document.body.classList.remove("boot"), 700);
   } catch (error) { if (retired) return; if (error instanceof TypeError || !data) toast("Squadron has closed. Open it again to carry on."); console.error(error); }
   timer = setTimeout(refresh, document.hidden ? 30000 : document.hasFocus() ? 3000 : 6000);
@@ -1976,7 +2035,7 @@ async function refresh() {
 async function pollTeam() {
   clearTimeout(teamTimer);
   if (retired || document.hidden || ui.screen !== "Agents") return;
-  try { const team = await call("/api/team"); if (data && !retired) { data.team = team; muster(); render(); } } catch {}
+  try { const team = await call("/api/team"); await settled(); if (data && !retired) { data.team = team; muster(); render(); } } catch {}
   teamTimer = setTimeout(pollTeam, document.hasFocus() ? 1500 : 4000);
 }
 document.addEventListener("visibilitychange", () => { if (retired) return; if (document.hidden) Crew.pause(); else { refresh(); pollTeam(); } });

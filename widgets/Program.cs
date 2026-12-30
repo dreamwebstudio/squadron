@@ -133,7 +133,7 @@ namespace SquadronWidgets
 
         static List<Widget> All()
         {
-            return new List<Widget> { new ClockWidget(), new AgentsWidget(), new ComputerWidget(), new DrivesWidget(), new RunningWidget(), new ToolWidget("Claude", "Claude Code", 2, 4), new ToolWidget("ChatGPT", "ChatGPT", 1, 2) };
+            return new List<Widget> { new ClockWidget(), new AgentsWidget(), new ComputerWidget(), new DrivesWidget(), new RunningWidget(), new TokensWidget(), new ToolWidget("Claude", "Claude Code", 2, 4), new ToolWidget("ChatGPT", "ChatGPT", 1, 2) };
         }
 
         [STAThread]
@@ -193,7 +193,9 @@ namespace SquadronWidgets
             HashSet<Pane> before = seen;
             seen = new HashSet<Pane>(Win.FullScreen() ? new Pane[0] : panes.Where(p => p.Seen));
             foreach (Pane p in seen) if (!before.Contains(p)) p.Widget.InvalidateVisual();
-            if (before.Count == 0 && seen.Count > 0) feed.Hurry.Set();
+            bool counts = seen.Any(p => p.Widget is TokensWidget);
+            if ((before.Count == 0 && seen.Count > 0) || (counts && !feed.Counts)) feed.Hurry.Set();
+            feed.Counts = counts;
         }
 
         void Fresh()
@@ -358,7 +360,10 @@ namespace SquadronWidgets
                 }
             }
             s.Docker = "on"; string[] apps = { "Chrome", "VS Code", "Rust builds", "Claude" }, boxes = { "shop-database", "shop-web", "search", "mail" };
-            for (int i = 0; i < 4; i++) { s.Apps.Add(new Load { Name = apps[i], Cpu = new[] { 6.2, 3.1, quiet ? 0 : 31, 1.4 }[i], Memory = new[] { 5.2e9, 3.4e9, 1.9e9, 1.2e9 }[i] }); s.Boxes.Add(new Load { Name = boxes[i], Cpu = new[] { 2.4, 1.1, .3, 0 }[i], Memory = new[] { 1.6e9, 7e8, 4.1e8, 3e7 }[i] }); }
+            for (int i = 0; i < 4; i++) { s.Apps.Add(new Load { Name = apps[i], Icon = Icons.Of(new[] { "chrome", "Code", "rustc", "claude" }[i]), Cpu = new[] { 6.2, 3.1, quiet ? 0 : 31, 1.4 }[i], Memory = new[] { 5.2e9, 3.4e9, 1.9e9, 1.2e9 }[i] }); s.Boxes.Add(new Load { Name = boxes[i], Icon = Icons.Of("Docker Desktop"), Cpu = new[] { 2.4, 1.1, .3, 0 }[i], Memory = new[] { 1.6e9, 7e8, 4.1e8, 3e7 }[i] }); }
+            s.Tokens = new Tokens { Ready = true, Percent = 100 }; s.Paid = 120;
+            foreach (double d in new double[] { 6, 9, 4, 0, 0, 12, 15, 11, 8, 14, 3, 0, 16, 21, 18, 12, 9, 0, 2, 19, 24, 17, 22, 13, 5, 0, 20, 26, 23, 18 }) s.Tokens.Days.Add(d);
+            for (int i = 0; i < 3; i++) { double k = new[] { 1, 6.1, 19.3 }[i]; if (quiet && i == 0) continue; s.Tokens.Spans[i].Add(new Spent { Tool = "Claude", Tokens = 24.6e6 * k, Cost = 15.8 * k }); s.Tokens.Spans[i].Add(new Spent { Tool = "ChatGPT", Tokens = 5.2e6 * k, Cost = 2.2 * k }); }
             double now = Clock.Ms;
             s.Usages.Add(new Usage { Tool = "Claude", Window = "5 hours", Used = quiet ? 0 : 86, Resets = now + 95 * 6e4 }); s.Usages.Add(new Usage { Tool = "Claude", Window = "weekly", Used = 43, Resets = now + 3.1 * 864e5 }); s.Usages.Add(new Usage { Tool = "ChatGPT", Window = "weekly", Used = 12, Resets = now + 5 * 864e5 });
             s.Drives.Add(new Drive { Letter = "C", Label = "Windows", Free = 402e9, Total = 1e12 }); s.Drives.Add(new Drive { Letter = "D", Label = "Projects", Free = 1.4e12, Total = 2e12 });

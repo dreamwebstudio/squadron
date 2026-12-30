@@ -24,11 +24,12 @@ It is small, free and open source, and it runs on your own computer with no acco
 - **How far along they are.** If an agent keeps a checklist, a ring around it fills up as it ticks things off. Squadron never guesses a percentage.
 - **When you are needed.** Amber means an agent waits for you. Red means something is wrong.
 - **How much of your plan is gone.** The top bar shows Claude and ChatGPT with a ring around each logo. Click one for its weekly and 5 hour limits, and when they start again. They come from what those tools already save on your computer, so looking costs nothing.
+- **Your tokens, and what they would cost.** How many your agents used today, in 7 days and in 30 days, with an estimate at the public API prices. Fill in what you pay a month, and see what your plans save you. Counting costs no tokens.
 - **Your computer.** Processor, memory, graphics card, drives, fans, and which app is using it all.
 - **Each agent's share.** How much processor and memory every agent uses, with the tests, builds and other programs it started.
 - **Room for more.** About how many more agents fit, and what runs out first. It counts with what your agents really used, and says nothing until it has measured enough.
 - **Your limits.** Choose when to be told: processor, memory, drives, graphics card heat, number of agents or containers, and AI usage. Limits only tell you. Nothing is ever stopped.
-- **Desktop widgets, on Windows.** Your agents, usage limits, computer, drives, Docker and a clock, right on your desktop. Turn them on in Settings.
+- **Desktop widgets, on Windows.** Your agents, usage limits, tokens, computer, drives, Docker and a clock, right on your desktop. Turn them on in Settings.
 - **Your projects.** All your project folders in one list, with who is at work in each. Press `Ctrl K` to jump to one.
 - **Anything else you connect.** Any script or AI tool can show up as an agent by [sending a small report](docs/GUIDE.md#connect-other-tools).
 
@@ -40,9 +41,9 @@ Gemini, OpenCode and Aider show up while they run, with less detail.
 
 ![The Agents screen: one session with three helpers, each with its progress](docs/agents.jpg)
 
-![Seven desktop widgets: clock, agents, computer, drives, what is running, Claude Code and ChatGPT](docs/widgets.jpg)
+![Eight desktop widgets: clock, agents, computer, drives, what is running, tokens, Claude Code and ChatGPT](docs/widgets.jpg)
 
-![The This PC screen: processor, memory, graphics card, drives and fans](docs/this-pc.jpg)
+![The This PC screen: processor, memory, graphics card, drives, fans, and tokens with their estimated cost](docs/this-pc.jpg)
 
 <sub>The screenshots show made-up projects.</sub>
 
@@ -95,7 +96,7 @@ flowchart LR
   S[Squadron, in Rust] <-->|JSON| W[The window]
 ```
 
-1. **Start.** Squadron takes port 8199, or the next free one, on `127.0.0.1` only. It opens a browser window without tabs (Edge, Chrome, Chromium or Brave), or your usual browser if there is none. Starting it again shows the window of the one that already runs.
+1. **Start.** Squadron takes port 8199, or the next free one, on `127.0.0.1` only. On Windows it opens a window of its own, with its own top bar. On Linux and Mac, that is a browser window without tabs (Chrome, Chromium, Edge or Brave), or your usual browser if there is none. Starting it again shows the window of the one that already runs.
 2. **Read.** It gathers what is described below, each at its own pace.
 3. **Draw.** The window asks for the whole picture every 3 seconds while you use it, every 6 when another app is in front and every 30 when it is hidden. The Agents screen asks for its agents every 1.5 seconds.
 4. **Stop.** When the window has been closed for three minutes, Squadron ends itself. There is no background service, and nothing starts with your computer unless you ask the widgets to.
@@ -138,6 +139,7 @@ Many agents make a list by themselves. **Checklists** in Settings can also add [
 | Fans, processor temperature | `hwmon` on Linux, LibreHardwareMonitor on Windows if it runs | Every 4 seconds |
 | Containers, and their load | The `docker` command | Every 10 and 30 seconds |
 | Usage limits | `~/.claude.json` and `~/.codex/sessions` | Every 2 and 10 seconds, only if they changed |
+| Tokens, files read and edited | The numbers in `~/.claude/projects` and `~/.codex/sessions` | What is new, every minute. The first count of 30 days runs slowly in the background |
 | Project folders | Your chosen folders and their `.git` | Every 20 seconds |
 
 The graphics card, fans and Docker are only read while the window is open.
@@ -146,11 +148,13 @@ The graphics card, fans and Docker are only read while the window is open.
 
 | Part | Made with |
 |---|---|
-| Program | [Rust](https://www.rust-lang.org), 2021 edition. About 5,800 lines, tests included |
+| Program | [Rust](https://www.rust-lang.org), 2021 edition. About 7,000 lines, tests included |
 | Web server | [`tiny_http`](https://crates.io/crates/tiny_http), one thread per request. No async runtime |
 | Computer readings | [`sysinfo`](https://crates.io/crates/sysinfo) |
+| Finding numbers fast | [`memchr`](https://crates.io/crates/memchr) |
 | JSON | [`serde`](https://crates.io/crates/serde) and [`serde_json`](https://crates.io/crates/serde_json) |
-| Window | One HTML file with plain CSS and JavaScript. No framework, no npm, no build step |
+| Window on Windows | The web view that is part of Windows (WebView2), through [`webview2-com`](https://crates.io/crates/webview2-com) and [`windows`](https://crates.io/crates/windows) |
+| Page | One HTML file with plain CSS and JavaScript. No framework, no npm, no build step |
 | Desktop widgets | C# and WPF, built with the compiler that comes with Windows. No packages |
 | Drawing | Canvas 2D for the rings, gauges, stars and lines, and SVG for icons |
 | Motion | CSS transitions and `requestAnimationFrame`. It slows down when you look away, and respects your system's reduced motion setting |
@@ -159,7 +163,7 @@ The graphics card, fans and Docker are only read while the window is open.
 | Other programs it asks | `docker`, `git`, `nvidia-smi`, only if you have them |
 | Builds and releases | GitHub Actions on Windows, Linux and Mac |
 
-Those four libraries are the only ones it names itself. With everything they need, the lock file lists 48. The page is built into the program, so the whole Windows app is one file of about 1.6 MB, widgets included.
+Those seven libraries are the only ones it names itself. With everything they need, the lock file lists 65. The page is built into the program, so the whole Windows app is one file of about 1.8 MB, widgets included.
 
 **The file for each system**
 
@@ -180,6 +184,7 @@ The window uses these. All of them need the token, except the page itself, which
 | `GET /` | The window |
 | `GET /api/state` | Everything on screen: computer, agents, projects, containers, limits |
 | `GET /api/team` | Only the agents |
+| `GET /api/tokens` | Tokens and their estimated cost for today, 7 days and 30 days |
 | `POST /api/open` | Open a project in VS Code, a terminal or its folder |
 | `POST /api/docker`, `/api/new` | Start or stop containers, make a new project |
 | `POST /api/size`, `/api/trees` | Measure a project, check its extra git worktrees |

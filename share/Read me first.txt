@@ -21,7 +21,7 @@ These add more if you have them:
 - Claude Code or ChatGPT: see what each agent is doing.
 - An NVIDIA graphics card: its load, temperature and fan.
 - VS Code: open a project in it.
-- Microsoft Edge: gives Squadron its own window. Without it, the app opens
+- WebView2 (part of Windows 11): gives Squadron its own window. Without it, the app opens
   in your usual browser.
 
 GOOD TO KNOW

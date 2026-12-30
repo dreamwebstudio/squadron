@@ -187,10 +187,21 @@ fn remove(app: &Path, quietly: bool) {
     #[cfg(windows)]
     crate::widgets::remove(&app.with_file_name("Squadron Widgets.exe"));
     stop(app);
+    #[cfg(windows)]
+    if let Some(cache) = crate::window::folder() {
+        // The web view lets go of its files a moment after the window has closed.
+        for _ in 0..20 {
+            if !cache.exists() || std::fs::remove_dir_all(&cache).is_ok() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        let _ = cache.parent().map(std::fs::remove_dir);
+    }
     system::links(app, true);
     connect::Homes::new().forget();
     if let Some(folder) = desktop::settings() {
-        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", "widgets.json", crate::room::FILE, crate::RUNNING] {
+        for file in ["groups.json", "groups.previous.json", "choices.json", "settings.json", "widgets.json", "window.json", "tokens.json", "tokens.seen", "tokens.new", crate::room::FILE, crate::RUNNING] {
             let _ = std::fs::remove_file(folder.join(file));
         }
         // Stays if the person put something else in it.

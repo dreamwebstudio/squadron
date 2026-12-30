@@ -26,7 +26,9 @@ fn clean(new: &Value, old: &Value) -> Value {
         .collect();
     // Whether the window about checklists has been seen.
     let welcomed = [new, old].iter().any(|v| v["welcomed"] == true);
-    json!({ "theme": theme, "limits": limits, "welcomed": welcomed })
+    // What the person pays a month for their plans, to set against what the API would cost. 0 is not filled in.
+    let paid = [new, old].into_iter().find_map(|v| v["paid"].as_f64()).filter(|n| (0.0..=100_000.0).contains(n)).unwrap_or(0.0);
+    json!({ "theme": theme, "limits": limits, "welcomed": welcomed, "paid": paid })
 }
 
 pub fn save(app: &App, input: &Value) -> Result<Value, String> {
@@ -89,6 +91,8 @@ mod tests {
         let two = clean(&json!({ "theme": "<b>", "limits": { "memory": 5000, "agents": -2, "other": 1 } }), &one);
         assert_eq!((two["theme"].as_str(), two["limits"]["cpu"].as_u64(), two["limits"]["memory"].as_u64(), two["limits"]["agents"].as_u64()), (Some("mars"), Some(70), Some(100), Some(0)));
         assert!(two["limits"]["other"].is_null());
+        let paid = clean(&json!({ "paid": 220 }), &two);
+        assert_eq!((clean(&json!({ "theme": "mars" }), &paid)["paid"].as_f64(), clean(&json!({ "paid": -5 }), &paid)["paid"].as_f64()), (Some(220.0), Some(0.0)));
         assert_eq!((&two["welcomed"], &clean(&one, &json!({ "welcomed": true }))["welcomed"]), (&json!(false), &json!(true)));
     }
 

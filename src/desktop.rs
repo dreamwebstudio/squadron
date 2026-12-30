@@ -83,11 +83,20 @@ fn browser() -> Option<PathBuf> {
 }
 
 /// Opens a page or a folder with whatever the person uses for it.
-fn hand_over(what: &std::ffi::OsStr) -> std::io::Result<()> {
+pub fn hand_over(what: &std::ffi::OsStr) -> std::io::Result<()> {
     start(quiet(if cfg!(windows) { windows("explorer.exe") } else if cfg!(target_os = "macos") { "/usr/bin/open".into() } else { "xdg-open".into() }).arg(what))
 }
 
 pub fn show(url: &str) {
+    #[cfg(windows)]
+    if crate::window::show(url) {
+        return;
+    }
+    browse(url);
+}
+
+/// A browser window without tabs, or else the usual browser.
+pub fn browse(url: &str) {
     let window = browser().is_some_and(|b| start(quiet_output(&mut Command::new(b)).args([&format!("--app={url}"), "--window-size=1600,960"])).is_ok());
     if !window && hand_over(url.as_ref()).is_err() {
         // The terminal may be closed by now, which is fine.

@@ -28,7 +28,7 @@ GitHub then builds and tests it on Windows, Linux and Mac. For something big, op
 
 ## How it is made
 
-Squadron is one small Rust program with a web page inside. It opens that page in a browser window of its own and answers it on `127.0.0.1`.
+Squadron is one small Rust program with a web page inside. It opens that page in a window of its own and answers it on `127.0.0.1`.
 
 | File | What it does |
 |---|---|
