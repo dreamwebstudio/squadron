@@ -208,10 +208,9 @@ dialog h2 { font-size: 20px; } dialog label { display: block; font-weight: 550; 
 .node .tm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.2; color: var(--soft); }
 .node:hover .nm, .node.sel .nm { color: #fff; text-decoration: underline; text-decoration-color: var(--k); text-underline-offset: 3px; }
 .dim { opacity: .22; }
-/* Finished lately: a quiet strip of names below the rings */
-#past { position: absolute; left: 24px; right: 24px; padding-top: 14px; border-top: 1px solid var(--hair); } #past h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px 10px; font-size: 13.5px; font-weight: 600; color: var(--ink); } #past h2 span { font-weight: 400; color: var(--soft); }
-#past ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 2px 8px; } #past button { display: flex; align-items: center; gap: 9px; width: 100%; height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13.5px; text-align: left; transition: background .15s; } #past button:hover, #past .sel { background: rgba(var(--glow), .09); }
-#past svg { flex: none; width: 15px; height: 15px; color: var(--fin); } #past .halt svg { color: var(--soft); } #past b { font-weight: 500; } #past time { flex: none; margin-left: auto; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; } #past .more { color: var(--soft); } #past .more:hover { color: var(--ink); }
+/* Finished lately: one quiet line for each, in the panel with the hand-offs */
+#past { list-style: none; padding: 8px; } #past button { display: flex; align-items: center; gap: 11px; width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; font-size: 14px; text-align: left; transition: background .15s; } #past button:hover { background: rgba(var(--glow), .09); }
+#past svg { flex: none; width: 15px; height: 15px; color: var(--fin); } #past .halt svg { color: var(--soft); } #past b { font-weight: 500; } #past time { flex: none; margin-left: auto; font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; } #past .none { padding: 12px; color: var(--soft); }
 .chip { position: absolute; left: 0; top: 0; z-index: 4; max-width: 210px; width: max-content; padding: 6px 10px; background: var(--solid3); border-left: 3px solid var(--k); border-radius: 5px; font-size: 12.5px; line-height: 1.25; pointer-events: none; transition: opacity .5s; overflow-wrap: anywhere; } .chip.off { opacity: 0; }
 #empty { position: absolute; inset: 32% 20px auto; text-align: center; } #empty h2 { font-size: 24px; margin-bottom: 6px; } #empty p { max-width: 44ch; margin: auto; color: var(--soft); }
 
@@ -420,22 +419,22 @@ dialog { max-height: calc(100vh - 24px); overflow: auto; } @media (max-height: 5
     </div></div>
   </div>
   <div id="agents" hidden>
-    <div id="docks"><nav id="dock" aria-label="Projects with agents"></nav><button class="tool" id="prev" type="button" data-tip="Previous project" aria-label="Previous project"><svg class="i" viewBox="0 0 16 16"><path d="M10 3.5 5.500 8l4.500 4.500"/></svg></button><button class="tool" id="next" type="button" data-tip="Next project" aria-label="Next project"><svg class="i" viewBox="0 0 16 16"><path d="m6 3.500 4.500 4.500L6 12.500"/></svg></button><button class="tool" id="logbar" type="button" aria-expanded="false" aria-controls="side" data-tip="Hand-offs" aria-label="Hand-offs"><svg class="i" viewBox="0 0 16 16"><path d="M3 5.5h9M9.5 3 12 5.5 9.5 8M13 10.5H4M6.5 8 4 10.5 6.5 13"/></svg></button></div><p id="gist" role="status"></p>
+    <div id="docks"><nav id="dock" aria-label="Projects with agents"></nav><button class="tool" id="prev" type="button" data-tip="Previous project" aria-label="Previous project"><svg class="i" viewBox="0 0 16 16"><path d="M10 3.5 5.500 8l4.500 4.500"/></svg></button><button class="tool" id="next" type="button" data-tip="Next project" aria-label="Next project"><svg class="i" viewBox="0 0 16 16"><path d="m6 3.500 4.500 4.500L6 12.500"/></svg></button><button class="tool" id="logbar" type="button" aria-expanded="false" aria-controls="side" data-tip="Hand-offs and finished agents" aria-label="Hand-offs and finished agents"><svg class="i" viewBox="0 0 16 16"><path d="M3 5.5h9M9.5 3 12 5.5 9.5 8M13 10.5H4M6.5 8 4 10.5 6.5 13"/></svg></button></div><p id="gist" role="status"></p>
     <div id="main">
       <div id="stage">
         <canvas id="holo" aria-hidden="true"></canvas>
         <button id="core" type="button" hidden><span class="kind"></span><span class="nm"></span><span class="act"></span><span class="far" hidden></span><span class="use" hidden></span></button>
         <ul id="nodes" aria-label="Agents"></ul>
         <div id="chips" aria-hidden="true"></div>
-        <section id="past" hidden><h2>Finished lately</h2><ul></ul></section>
         <div id="empty" hidden><h2>No agents are running</h2><p id="empty-why">Start Claude Code, ChatGPT, Gemini or another coding agent on this PC and it appears here.</p></div>
       </div>
     </div>
     <aside id="side">
       <section id="card" aria-label="Agent details" hidden></section>
       <section id="log">
-        <header><h2>Hand-offs</h2><button class="tool" id="logshut" type="button" aria-label="Close"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
+        <header><div class="tabwrap"><div class="tabs" id="logtabs" role="group" aria-label="Show"></div></div><button class="tool" id="logshut" type="button" aria-label="Close"><svg class="i" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
         <ol id="feed"></ol>
+        <ul id="past" hidden></ul>
       </section>
     </aside>
     <div id="sums" role="group" aria-label="States. Choose one to pick out its agents."></div>
@@ -913,7 +912,7 @@ function tabs(id, names, chosen, act, count) {
   const box = $(id), tab = box.querySelector("[aria-pressed=true]"), ink = box.querySelector(".ink"), to = tab ? [tab.offsetLeft, tab.offsetWidth] : [3, 0], from = box.at;
   if (tab && String(from) !== String(to)) { const wrap = box.parentElement; if (tab.offsetLeft < wrap.scrollLeft + 24 || tab.offsetLeft + tab.offsetWidth > wrap.scrollLeft + wrap.clientWidth - 24) wrap.scrollTo({ left: tab.offsetLeft - 40, behavior: from ? "smooth" : "auto" }); }
   ink.style.transform = `translateX(${to[0]}px)`; ink.style.width = to[1] + "px"; box.at = to;
-  if (from && from[1] && String(from) !== String(to)) requestAnimationFrame(() => swap($({ tabs: "list", toktabs: "tokens" }[id] || "pclist"), to[0] < from[0] ? -1 : 1)), glide(ink, [{ transform: `translateX(${from[0]}px)`, width: from[1] + "px" }, {}], 320);
+  if (from && from[1] && String(from) !== String(to)) requestAnimationFrame(() => swap($({ tabs: "list", toktabs: "tokens", logtabs: "log" }[id] || "pclist"), to[0] < from[0] ? -1 : 1)), glide(ink, [{ transform: `translateX(${from[0]}px)`, width: from[1] + "px" }, {}], 320);
 }
 
 
@@ -1112,7 +1111,7 @@ function take(m, show) {
 }
 
 // ---- what is on the display
-let team = [], lead = null, past = [], allPast = false; const full = {};
+let team = [], lead = null, past = []; const full = {};
 function render() {
   const by = new Map(); for (const a of agents.values()) { if (!by.has(a.proj)) by.set(a.proj, []); by.get(a.proj).push(a); }
   const order = [...by].sort((x, y) => y[1].filter(busy).length - x[1].filter(busy).length || awake(y[1]) - awake(x[1]) || y[1].length - x[1].length || (x[0] < y[0] ? -1 : 1));
@@ -1128,7 +1127,7 @@ function render() {
   for (const b of rest) if (b.lead) add(b); for (const b of rest) add(b);
   past = all.filter(a => a !== lead && !a.lead && a.k === 'done').sort((a, b) => b.since - a.since);
   if (only && ![lead, ...team, ...past].some(a => a && a.k === only)) only = '';
-  gist(order); dock(order); sums(); marks(); feed(); card(); place(); times(); play();
+  gist(order); dock(order); sums(); marks(); feed(); card(); done(); place(); times(); play();
 }
 const count = (l, k) => l.filter(a => a.k === k).length;
 const awake = l => l.some(a => a.k !== 'idle' && a.k !== 'done');
@@ -1167,16 +1166,6 @@ function marks() {
     if (box.children[i] !== n.li) box.insertBefore(n.li, box.children[i] || null);
   });
   for (const [id, n] of nodes) if (!team.includes(n.a) || agents.get(id) !== n.a) { n.li.remove(); nodes.delete(id); }
-  // Two rows of what is done, and the rest when asked for
-  const ol = $('#past ul'), cols = Math.max(1, Math.min(6, Math.floor(($('#main').clientWidth - 48) / 230))), room = Math.max(4, cols * 2), few = !allPast && past.length > room, shown = few ? past.slice(0, room - 1) : past;
-  const key = shown.map(a => a.id + a.w + ago(a.since)).join() + pick + only + cols + past.length + allPast; $('#past').hidden = !past.length;
-  if (ol.key !== key) {
-    ol.key = key; ol.style.setProperty('--n', cols); $('#past h2').replaceChildren('Finished lately', el('span', '', past.length)); const had = document.activeElement?.closest('#past button')?.dataset.id;
-    const item = (id, kind, mark, name, when, go) => { const li = el('li'), b = btn('', go, kind), nm = el(id ? 'b' : 'span', 'cut', name); b.dataset.id = id; b.innerHTML = mark; b.append(nm); if (when) b.append(el('time', '', when)); li.append(b); return li; };
-    ol.replaceChildren(...shown.map(a => { const ok = a.w === 'Finished', li = item(a.id, `${ok ? '' : 'halt'}${pick === a.id ? ' sel' : ''}${only && only !== 'done' ? ' dim' : ''}`, icon(ok ? 'check' : 'stop'), a.name, ago(a.since).replace(' ago', ''), () => choose(pick === a.id ? '' : a.id)); li.firstChild.title = `${a.name}\n${a.w} ${ago(a.since)}`; return li; }),
-      ...(few || (allPast && past.length > room) ? [item('', 'more', '', few ? `${past.length - shown.length} more` : 'Show less', '', () => { allPast = !allPast; ol.key = ''; build(); place(); })] : []));
-    if (had !== undefined) ol.querySelector(`[data-id="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
-  }
 }
 
 // ---- where everything stands
@@ -1184,7 +1173,7 @@ const geo = { w: 0, h: 0, x: 0, y: 0, r: 0, pos: new Map() };
 const ratio = () => Math.min(1.75, devicePixelRatio || 1);
 function place() {
   const main = $('#main'), W = main.clientWidth, H = Math.floor(main.getBoundingClientRect().height), n = team.length; if (!W || !H) return;
-  const slim = W < 640 && H > W * .7, pos = new Map(), extra = past.length ? $('#past').offsetHeight + 26 : 10; let r, x = W / 2, y, h, spot, rowH;
+  const slim = W < 640 && H > W * .7, pos = new Map(), extra = 10; let r, x = W / 2, y, h, spot, rowH;
   if (slim) {                                                     // core on top, agents left and right of a line below it
     spot = 40; rowH = 66; r = Math.max(62, Math.min(84, W * .215, (H - extra - 40 - Math.ceil(n / 2) * rowH) / 3.48)); y = r * 1.7 + 10;
     const top = y + r * 1.78 + 26, w = W / 2 - 8;
@@ -1205,7 +1194,6 @@ function place() {
   Object.assign(geo, { w: W, h: total, x, y, r, spot, pos, slim }); $('#stage').style.height = total + 'px';
   const c = $('#core'), q = r * 1.56; c.classList.toggle('small', r < (lead?.plan ? 94 : 78)); c.style.width = c.style.height = q + 'px'; c.style.transform = `translate(${x - q / 2}px, ${y - q / 2}px)`;
   for (const a of team) { const p = pos.get(a.id), b = nodes.get(a.id).b; b.classList.toggle('l', p.left); b.style.width = p.w + 'px'; b.firstChild.style.width = spot + 'px'; b.style.height = 64 + 'px'; b.style.transform = `translate(${p.left ? p.x + spot / 2 - p.w : p.x - spot / 2}px, ${p.y - 64 / 2}px)`; }
-  if (past.length) $('#past').style.top = total - extra + 8 + 'px';
   const cv = $('#holo'), px = [Math.round(W * ratio()), Math.round(total * ratio())];
   if (cv.width !== px[0] || cv.height !== px[1]) { cv.width = px[0]; cv.height = px[1]; cv.style.width = W + 'px'; cv.style.height = total + 'px'; }
   const key = [W, total, r, ratio(), ...team.map(a => a.id + a.k + a.boss), only].join(); if (moved || back.key !== key) { back.key = key; backdrop(); }
@@ -1214,7 +1202,7 @@ function place() {
 function where(id) {
   if (lead && id === lead.id) return { x: geo.x, y: geo.y, r: geo.r, core: true };
   const p = geo.pos.get(id); if (p) return { x: p.x, y: p.y, r: 20, flat: p.flat };
-  const e = document.querySelector(`#past [data-id="${CSS.escape(id)}"]`) || (agents.has(id) && docks.has(agents.get(id).proj) ? docks.get(agents.get(id).proj).b : null); if (!e) return null;
+  const e = agents.has(id) && docks.has(agents.get(id).proj) ? docks.get(agents.get(id).proj).b : null; if (!e) return null;
   const s = $('#stage').getBoundingClientRect(), q = e.getBoundingClientRect(); return { x: Math.max(8, Math.min(geo.w - 8, q.left - s.left + 6)), y: Math.max($('#main').scrollTop + 2, q.top - s.top + q.height / 2), r: 8 };
 }
 // A link starts at the rim of the core, on the side of the agent
@@ -1279,8 +1267,8 @@ function shine(c, b, ms, still) {
 function choose(id) { pick = id; const a = agents.get(id); if (a && a.proj !== view) { chosen = a.proj; store.set('agents-project', chosen); } render(); const n = nodes.get(id); if (n) n.b.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }
 $('#core').addEventListener('click', () => { if (lead) choose(pick === lead.id ? '' : lead.id); });
 function sums() {
-  const l = [lead, ...team, ...past].filter(Boolean), box = $('#sums'), key = STATES.map(([k]) => count(l, k)).join() + only; if (box.key === key) return; box.key = key; const had = box.contains(document.activeElement) && document.activeElement.dataset.k;
-  box.replaceChildren(...STATES.filter(([k]) => count(l, k)).map(([k, name]) => { const b = btn(`${count(l, k)} ${k === 'you' && count(l, k) > 1 ? 'need you' : name.toLowerCase()}`, () => { only = only === k ? '' : k; render(); const f = team.find(a => a.k === only); if (f) nodes.get(f.id).b.scrollIntoView({ block: 'nearest' }); }, k); b.dataset.k = k; b.style.setProperty('--k', Draw.say(k)); b.setAttribute('aria-pressed', only === k); return b; }));
+  let listed; const l = [lead, ...team, ...past].filter(Boolean), box = $('#sums'), key = STATES.map(([k]) => count(l, k)).join() + only + (listed = feedOpen && !pick && feedTab === 'Finished'); if (box.key === key) return; box.key = key; const had = box.contains(document.activeElement) && document.activeElement.dataset.k;
+  box.replaceChildren(...STATES.filter(([k]) => count(l, k)).map(([k, name]) => { const b = btn(`${count(l, k)} ${k === 'you' && count(l, k) > 1 ? 'need you' : name.toLowerCase()}`, () => { if (k === 'done') { const shown = feedOpen && !pick && feedTab === 'Finished'; feedTab = 'Finished'; return showFeed(!shown); } only = only === k ? '' : k; render(); const f = team.find(a => a.k === only); if (f) nodes.get(f.id).b.scrollIntoView({ block: 'nearest' }); }, k); b.dataset.k = k; b.style.setProperty('--k', Draw.say(k)); b.setAttribute('aria-pressed', k === 'done' ? listed : only === k); return b; }));
   const f = [...box.children].find(b => b.dataset.k === had); if (f) f.focus();
 }
 function times() {
@@ -1302,6 +1290,16 @@ function feed() {
   const list = hands.filter(h => [h.from, h.to].some(id => { const a = agents.get(id); return a && a.proj === view; })).slice(-20).reverse(), ol = $('#feed'), few = allFeed ? list : list.slice(0, 6), key = view + allFeed + (lead ? lead.id : '') + list.map(h => h.id + h.failed + agents.has(h.from) + agents.has(h.to) + h.to_name).join(); if (ol.key === key) return; ol.key = key;
   ol.replaceChildren(...(list.length ? [...few.map(entry), ...(list.length > 6 ? [moreFeed()] : [])] : [el('li', 'none', 'Nothing has been handed over lately.')]));
 }
+// What is done, the newest first, on the other tab of the same panel
+let feedTab = 'Hand-offs';
+function done() {
+  if ($('#log').hidden) return;
+  tabs('logtabs', ['Hand-offs', 'Finished'], feedTab, 'logtab', n => n === 'Finished' ? past.length : ''); const fin = feedTab === 'Finished', ul = $('#past'); $('#feed').hidden = fin; ul.hidden = !fin; if (!fin) return;
+  const key = view + past.map(a => a.id + a.w + a.name + ago(a.since)).join(); if (ul.key === key) return; ul.key = key; const had = document.activeElement?.closest('#past button')?.dataset.id;
+  ul.replaceChildren(...(past.length ? past.map(a => { const ok = a.w === 'Finished', li = el('li'), b = btn('', () => choose(a.id), ok ? '' : 'halt'); b.dataset.id = a.id; b.title = `${a.name}\n${a.w} ${ago(a.since)}`; b.innerHTML = icon(ok ? 'check' : 'stop'); b.append(el('b', 'cut', a.name), el('time', '', ago(a.since).replace(' ago', ''))); li.append(b); return li; }) : [el('li', 'none', 'No agent finished lately.')]));
+  if (had !== undefined) ul.querySelector(`[data-id="${CSS.escape(had)}"]`)?.focus({ preventScroll: true });
+}
+$('#logtabs').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { feedTab = b.dataset.value; done(); sums(); $('#log').scrollTop = 0; } });
 let feedOpen = false;
 const showFeed = to => { feedOpen = to; pick = ''; render(); };
 $('#logbar').addEventListener('click', () => showFeed(!!pick || !feedOpen));

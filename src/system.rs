@@ -14,11 +14,15 @@ pub struct Monitor {
     disks_at: Instant,
     /// The last full answer. Going through every process is most of the work, so it is kept a while.
     kept: Option<(Instant, Value)>,
+    /// The programs at the last look, and when they started.
+    known: HashMap<Pid, u64>,
     /// The agent that each program says it was started by, and when the program started.
     marks: HashMap<Pid, (u64, Option<Pid>)>,
     /// The work each program had done at the last look, by its number and start, and what the clock said then.
     done: HashMap<(Pid, u64), f64>,
     clock: Option<f64>,
+    /// A way to ask each program for its work, kept as long as it runs. Opening hundreds of them every time is slow.
+    open: HashMap<(Pid, u64), Open>,
     /// What each program used since the look before, in percent of the whole processor.
     load: HashMap<Pid, f32>,
 }
@@ -28,13 +32,16 @@ const MARK: &str = "CLAUDE_PID=";
 
 impl Monitor {
     pub fn new() -> Self {
-        Monitor { system: System::new(), disks: Disks::new_with_refreshed_list(), disks_at: Instant::now(), kept: None, marks: HashMap::new(), done: HashMap::new(), clock: None, load: HashMap::new() }
+        let _ = rayon::ThreadPoolBuilder::new().num_threads(3).build_global();
+        Monitor { system: System::new(), disks: Disks::new_with_refreshed_list(), disks_at: Instant::now(), kept: None, known: HashMap::new(), marks: HashMap::new(), done: HashMap::new(), clock: None, open: HashMap::new(), load: HashMap::new() }
     }
 
     /// For a program that is new, all its work counts: it was not there at the last look. Builds start many short ones.
     fn read_load(&mut self, threads: f32) {
         let running = self.system.processes().values().filter(|p| p.thread_kind().is_none());
-        let done: HashMap<(Pid, u64), f64> = running.filter_map(|p| Some(((p.pid(), p.start_time()), work_done(p.pid().as_u32())?))).collect();
+        let mut before = std::mem::take(&mut self.open);
+        self.open = running.map(|p| (p.pid(), p.start_time())).map(|key| (key, before.remove(&key).unwrap_or_else(|| open(key.0.as_u32())))).collect();
+        let done: HashMap<(Pid, u64), f64> = self.open.iter().filter_map(|(key, open)| Some((*key, work_done(key.0.as_u32(), open)?))).collect();
         let clock = clock();
         self.load.clear();
         if let Some(gone) = self.clock.map(|before| clock - before).filter(|&gone| gone > 0.0) {
@@ -148,12 +155,14 @@ impl Monitor {
             self.disks.refresh(true);
             self.disks_at = Instant::now();
         }
-        let once = UpdateKind::OnlyIfNotSet;
-        self.system.refresh_processes_specifics(
-            ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing().with_cpu().with_memory().with_cwd(once).with_cmd(once).with_exe(once),
-        );
+        self.system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_cpu().with_memory());
+        // What stays the same is only asked of programs that just started. Protected ones never tell, so asking on is a waste.
+        let (once, young) = (UpdateKind::OnlyIfNotSet, (crate::sessions::now_ms() / 1000 - 20).max(0) as u64);
+        let new: Vec<Pid> = self.system.processes().values().filter(|p| p.start_time() >= young || self.known.get(&p.pid()) != Some(&p.start_time())).map(|p| p.pid()).collect();
+        if !new.is_empty() {
+            self.system.refresh_processes_specifics(ProcessesToUpdate::Some(&new), false, ProcessRefreshKind::nothing().with_cwd(once).with_cmd(once).with_exe(once));
+        }
+        self.known = self.system.processes().values().map(|p| (p.pid(), p.start_time())).collect();
 
         let threads = self.system.cpus().len().max(1) as f32;
         self.read_load(threads);
@@ -222,31 +231,43 @@ impl Monitor {
 /// The work a program did since it started, in the steps of `clock`. Windows can miss half of a program's time,
 /// because it only looks now and then who is running. The cycles are counted all the time.
 #[cfg(all(windows, target_arch = "x86_64"))]
-fn work_done(pid: u32) -> Option<f64> {
-    type Handle = *mut std::ffi::c_void;
+fn work_done(_: u32, open: &Open) -> Option<f64> {
+    use std::os::windows::io::AsRawHandle;
     #[link(name = "kernel32")]
     extern "system" {
-        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
-        fn QueryProcessCycleTime(process: Handle, cycles: *mut u64) -> i32;
-        fn CloseHandle(handle: Handle) -> i32;
+        fn QueryProcessCycleTime(process: std::os::windows::io::RawHandle, cycles: *mut u64) -> i32;
     }
-    const LIMITED_INFORMATION: u32 = 0x1000;
     let mut cycles = 0;
-    // SAFETY: the handle is checked before use and closed after it.
-    let good = unsafe {
-        let process = OpenProcess(LIMITED_INFORMATION, 0, pid);
-        if process.is_null() {
-            return None;
-        }
-        let good = QueryProcessCycleTime(process, &mut cycles);
-        CloseHandle(process);
-        good
-    };
+    // SAFETY: the handle is open as long as `open` is there.
+    let good = unsafe { QueryProcessCycleTime(open.as_ref()?.as_raw_handle(), &mut cycles) };
     (good != 0).then_some(cycles as f64)
 }
 
+/// None: a protected program, which Windows does not let anyone ask.
+#[cfg(all(windows, target_arch = "x86_64"))]
+type Open = Option<std::os::windows::io::OwnedHandle>;
+#[cfg(not(all(windows, target_arch = "x86_64")))]
+type Open = ();
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn open(pid: u32) -> Open {
+    use std::os::windows::io::{FromRawHandle, OwnedHandle, RawHandle};
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> RawHandle;
+    }
+    const LIMITED_INFORMATION: u32 = 0x1000;
+    // SAFETY: the handle is checked, and closed when it is dropped.
+    unsafe {
+        let process = OpenProcess(LIMITED_INFORMATION, 0, pid);
+        (!process.is_null()).then(|| OwnedHandle::from_raw_handle(process))
+    }
+}
+#[cfg(not(all(windows, target_arch = "x86_64")))]
+fn open(_: u32) -> Open {}
+
 #[cfg(target_os = "linux")]
-fn work_done(pid: u32) -> Option<f64> {
+fn work_done(pid: u32, _: &Open) -> Option<f64> {
     // The name is in brackets and can hold anything. After it, the 12th and 13th number are the time in hundredths.
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let mut numbers = stat.rsplit_once(')')?.1.split_whitespace().skip(11);
@@ -255,7 +276,7 @@ fn work_done(pid: u32) -> Option<f64> {
 
 /// Elsewhere the number of the system is used, which starts at the second look.
 #[cfg(not(any(all(windows, target_arch = "x86_64"), target_os = "linux")))]
-fn work_done(_: u32) -> Option<f64> {
+fn work_done(_: u32, _: &Open) -> Option<f64> {
     None
 }
 
@@ -349,13 +370,13 @@ mod tests {
     #[cfg(any(all(windows, target_arch = "x86_64"), target_os = "linux"))]
     fn counts_the_work_of_a_program() {
         let me = std::process::id();
-        let (work, start) = (work_done(me).unwrap(), clock());
+        let (work, start) = (work_done(me, &open(me)).unwrap(), clock());
         let end = Instant::now() + Duration::from_millis(400);
         while Instant::now() < end {
             std::hint::black_box(0);
         }
         // One thread was busy all the time. Other tests run next to it, and a full PC can take some of it away.
-        let share = (work_done(me).unwrap() - work) / (clock() - start);
+        let share = (work_done(me, &open(me)).unwrap() - work) / (clock() - start);
         assert!(share > 0.3 && share < 200.0, "{share}");
     }
 

@@ -1,6 +1,6 @@
 [package]
 name = "squadron"
-version = "1.3.0"
+version = "1.4.0"
 edition = "2021"
 description = "See your AI coding agents, your projects and your computer in one window."
 license = "MIT"
@@ -12,7 +12,9 @@ publish = false
 memchr = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-sysinfo = "0.33"
+sysinfo = { version = "0.33", default-features = false, features = ["system", "disk", "multithread"] }
+# Only to give sysinfo a few threads instead of all: waking 32 of them costs more than the look at the programs itself.
+rayon = "1"
 tiny_http = "0.12"
 
 # Squadron's own window: the web view that is part of Windows.
