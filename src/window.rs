@@ -13,9 +13,11 @@ use windows::core::{w, Interface, Result, BOOL, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::Security::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -48,8 +50,41 @@ fn class() -> HSTRING {
     format!("SquadronWindow{}", std::env::var("SQUADRON_PORT").unwrap_or_default()).into()
 }
 
-fn ours(url: &str) -> bool {
-    url.starts_with("http://127.0.0.1:") && !url.contains(['"', '\\', '<'])
+/// Takes only what Squadron makes itself, http://127.0.0.1:<port>/?key=<letters a to f and digits>, and gives its first part.
+fn home(url: &str) -> Option<String> {
+    let (port, key) = url.strip_prefix("http://127.0.0.1:")?.split_once("/?key=")?;
+    let plain = !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) && !key.is_empty() && key.len() <= 128 && key.bytes().all(|b| b.is_ascii_hexdigit());
+    let port: u16 = port.parse().ok().filter(|_| plain)?;
+    Some(format!("http://127.0.0.1:{port}/"))
+}
+
+/// Who runs a process, and how much Windows trusts it.
+unsafe fn person(process: HANDLE) -> Option<(Vec<u8>, u32)> {
+    let mut token = HANDLE::default();
+    OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+    let ask = |what| {
+        let mut size = 0;
+        let _ = GetTokenInformation(token, what, None, 0, &mut size);
+        // Whole numbers of 8 bytes, as Windows puts an address first.
+        let mut room = vec![0u64; (size as usize).div_ceil(8).max(2)];
+        GetTokenInformation(token, what, Some(room.as_mut_ptr() as _), (room.len() * 8) as u32, &mut size).ok()?;
+        let sid = (*(room.as_ptr() as *const SID_AND_ATTRIBUTES)).Sid;
+        Some(std::slice::from_raw_parts(sid.0 as *const u8, GetLengthSid(sid) as usize).to_vec())
+    };
+    let found = (|| {
+        let level = ask(TokenIntegrityLevel)?;
+        Some((ask(TokenUser)?, u32::from_le_bytes(level[level.len().checked_sub(4)?..].try_into().ok()?)))
+    })();
+    let _ = CloseHandle(token);
+    found
+}
+
+/// The address holds a key, so it only goes to a window of the same person that Windows trusts no less than this program.
+unsafe fn trusted(process: u32) -> bool {
+    let Ok(other) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) else { return false };
+    let (theirs, mine) = (person(other), person(GetCurrentProcess()));
+    let _ = CloseHandle(other);
+    matches!((theirs, mine), (Some(theirs), Some(mine)) if theirs.0 == mine.0 && theirs.1 >= mine.1)
 }
 
 /// Shows the window that is open already, or starts one. False: there is no web view on this PC.
@@ -58,9 +93,14 @@ pub fn show(url: &str) -> bool {
         return false;
     }
     unsafe {
-        if let Ok(open) = FindWindowW(&class(), PCWSTR::null()) {
+        let mut last = None;
+        while let Ok(open) = FindWindowExW(None, last, &class(), PCWSTR::null()) {
+            last = Some(open);
             let mut process = 0;
             GetWindowThreadProcessId(open, Some(&mut process));
+            if !trusted(process) {
+                continue;
+            }
             let _ = AllowSetForegroundWindow(process);
             let data = COPYDATASTRUCT { dwData: 1, cbData: url.len() as u32, lpData: url.as_ptr() as *mut _ };
             let mut answer = 0;
@@ -80,23 +120,23 @@ pub fn show(url: &str) -> bool {
 
 /// The second process: shows the window until it is closed.
 pub fn run(url: &str) {
-    if ours(url) && unsafe { open(url) }.is_err() {
+    if home(url).is_some() && unsafe { open(url) }.is_err() {
         desktop::browse(url);
     }
 }
 
-/// What the web view keeps for itself, such as its cache.
+/// What the web view keeps for itself, such as its cache. Always in this person's own folder, which others cannot read,
+/// even when the settings are somewhere else.
 pub fn folder() -> Option<PathBuf> {
-    match desktop::folder_from("SQUADRON_DIR") {
-        Some(chosen) => Some(chosen.join("window")),
-        None => desktop::folder_from("LOCALAPPDATA").map(|p| p.join(r"Squadron\window")),
-    }
+    let port: String = std::env::var("SQUADRON_PORT").unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
+    desktop::folder_from("LOCALAPPDATA").map(|p| p.join("Squadron").join(format!("window{port}")))
 }
 
 unsafe fn open(url: &str) -> Result<()> {
     let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
-    HOME.with(|h| *h.borrow_mut() = url.split("/?").next().unwrap_or(url).to_string() + "/");
+    let first = home(url).ok_or(E_INVALIDARG)?;
+    HOME.with(|h| *h.borrow_mut() = first);
     let module = HINSTANCE(GetModuleHandleW(None)?.0);
     let name = class();
     let icon = |size| LoadImageW(Some(module), PCWSTR(1 as _), IMAGE_ICON, GetSystemMetrics(size), GetSystemMetrics(size), LR_SHARED).map(|i| HICON(i.0)).unwrap_or_default();
@@ -411,14 +451,12 @@ unsafe extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARA
                 return LRESULT(0);
             }
             let url = String::from_utf8_lossy(std::slice::from_raw_parts(data.lpData as *const u8, data.cbData as usize)).into_owned();
-            if !ours(&url) {
-                return LRESULT(0);
-            }
+            let Some(first) = home(&url) else { return LRESULT(0) };
             if IsIconic(window).as_bool() {
                 let _ = ShowWindow(window, SW_RESTORE);
             }
             let _ = SetForegroundWindow(window);
-            HOME.with(|h| *h.borrow_mut() = url.split("/?").next().unwrap_or(&url).to_string() + "/");
+            HOME.with(|h| *h.borrow_mut() = first);
             view(|v| v.page.ExecuteScript(&HSTRING::from(format!("{ALIVE}(\"{url}\")")), &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(())))));
             return LRESULT(1);
         }
@@ -436,4 +474,26 @@ unsafe extern "system" fn handle(window: HWND, message: u32, w: WPARAM, l: LPARA
         _ => {}
     }
     DefWindowProcW(window, message, w, l)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opens_only_its_own_page() {
+        assert_eq!(home("http://127.0.0.1:8199/?key=0af9").as_deref(), Some("http://127.0.0.1:8199/"));
+        for bad in ["http://127.0.0.1:8199@example.com/?key=0a", "http://127.0.0.1:80.example.com/?key=0a", "http://127.0.0.1:99999/?key=0a", "http://127.0.0.1:/?key=0a", "http://127.0.0.1:+80/?key=0a", "https://127.0.0.1:8199/?key=0a", "http://127.0.0.1:8199/?key=", "http://127.0.0.1:8199/?key=0a\")", "http://127.0.0.1:8199/?key=0a&x=1", "http://127.0.0.1:8199/a/?key=0a"] {
+            assert_eq!(home(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn trusts_only_the_same_person() {
+        unsafe {
+            assert!(trusted(std::process::id()));
+            // The system's own process belongs to somebody else.
+            assert!(!trusted(4));
+        }
+    }
 }
