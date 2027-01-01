@@ -8,17 +8,17 @@ if exist "%~dp0local.cmd" call "%~dp0local.cmd"
 set "APP=%HOME_DIR%\Squadron.exe"
 if not exist "%CARGO%" goto norust
 echo Building Squadron. The first time takes a minute or two.
-"%CARGO%" build --release --locked
+"%CARGO%" build --release --locked --features share
 if errorlevel 1 goto failed
 taskkill /im "Squadron.exe" /f >nul 2>&1
 timeout /t 1 /nobreak >nul
 if not exist "%HOME_DIR%" mkdir "%HOME_DIR%"
 copy /y "target\release\squadron.exe" "%APP%" >nul
 if errorlevel 1 goto failed
-powershell -NoProfile -Command "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\Squadron.lnk'); $s.TargetPath = $env:APP; $s.Save()"
 rem Build files are large and only needed while building.
 "%CARGO%" clean >nul 2>&1
-start "" "%APP%"
+rem It adds itself to the Start menu, the desktop and the list of apps.
+start "" "%APP%" --install
 exit /b 0
 
 :norust

@@ -152,7 +152,7 @@ unsafe fn open(url: &str) -> Result<()> {
         ..Default::default()
     };
     RegisterClassExW(&look);
-    let window = CreateWindowExW(WINDOW_EX_STYLE(0), &name, w!("Squadron"), WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, None, None, Some(module), None)?;
+    let window = CreateWindowExW(WINDOW_EX_STYLE(0), &name, w!("Squadron Observe"), WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, None, None, Some(module), None)?;
     let dark = BOOL(1);
     let _ = DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark as *const _ as _, 4);
     let border = COLORREF(0x3a_33_2f);
@@ -275,7 +275,10 @@ unsafe fn fill(window: HWND, controller: ICoreWebView2Controller, url: &str) -> 
     VIEW.with(|v| *v.borrow_mut() = Some(View { controller: controller.clone(), page: page.clone() }));
     fit(window);
     page.Navigate(&HSTRING::from(url))?;
-    let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+    // The keyboard would pull the whole window to the front.
+    if std::env::var_os(crate::CALM).is_none() {
+        let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+    }
     Ok(())
 }
 
@@ -298,6 +301,8 @@ unsafe fn asked(window: HWND, word: &str) {
             let _ = GetCursorPos(&mut at);
             PostMessageW(Some(window), WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), spot(at))
         }
+        // The person goes to Squadron Build now, so its window may come to the front.
+        "let" => AllowSetForegroundWindow(ASFW_ANY),
         "menu" => menu(window),
         "ready" => tell(window),
         word => match word.strip_prefix("color ").and_then(|c| u32::from_str_radix(c, 16).ok()) {
@@ -364,14 +369,28 @@ fn note() -> PathBuf {
     setup::folder().join("window.json")
 }
 
+/// A window that opens along with the other app stays behind the one that the person is using.
 unsafe fn place(window: HWND) {
+    let (calm, front) = (std::env::var_os(crate::CALM).is_some(), GetForegroundWindow());
+    put(window, calm);
+    if calm && !front.is_invalid() {
+        if GetWindowLongW(front, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 == 0 {
+            let _ = SetWindowPos(window, Some(front), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        if GetForegroundWindow() == window {
+            let _ = SetForegroundWindow(front);
+        }
+    }
+}
+
+unsafe fn put(window: HWND, calm: bool) {
     let kept: Value = std::fs::read_to_string(note()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
     let side = |name: &str| kept[name].as_i64().map(|n| n.clamp(-32000, 32000) as i32);
     if let (Some(left), Some(top), Some(right), Some(bottom)) = (side("left"), side("top"), side("right"), side("bottom")) {
         let rect = RECT { left, top, right, bottom };
         // A screen that is gone would leave the window out of sight.
         if right - left > 200 && bottom - top > 200 && !MonitorFromRect(&rect, MONITOR_DEFAULTTONULL).is_invalid() {
-            let show = if kept["full"] == true { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL };
+            let show = if kept["full"] == true { SW_SHOWMAXIMIZED } else if calm { SW_SHOWNOACTIVATE } else { SW_SHOWNORMAL };
             let how = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, showCmd: show.0 as u32, rcNormalPosition: rect, ..Default::default() };
             if SetWindowPlacement(window, &how).is_ok() {
                 return;
@@ -383,8 +402,10 @@ unsafe fn place(window: HWND) {
     let area = screen.rcWork;
     let (wide, high) = (area.right - area.left, area.bottom - area.top);
     let (w, h) = (scaled(window, 1600).min(wide * 92 / 100), scaled(window, 960).min(high * 92 / 100));
-    let _ = SetWindowPos(window, None, area.left + (wide - w) / 2, area.top + (high - h) / 2, w, h, SWP_NOZORDER | SWP_FRAMECHANGED);
-    let _ = ShowWindow(window, SW_SHOWNORMAL);
+    // The second window peeks out from behind the first.
+    let aside = if calm { scaled(window, 36) } else { 0 };
+    let _ = SetWindowPos(window, None, area.left + (wide - w) / 2 + aside, area.top + (high - h) / 2 + aside, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    let _ = ShowWindow(window, if calm { SW_SHOWNOACTIVATE } else { SW_SHOWNORMAL });
 }
 
 unsafe fn remember(window: HWND) {

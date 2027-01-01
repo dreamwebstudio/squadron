@@ -28,7 +28,9 @@ fn clean(new: &Value, old: &Value) -> Value {
     let welcomed = [new, old].iter().any(|v| v["welcomed"] == true);
     // What the person pays a month for their plans, to set against what the API would cost. 0 is not filled in.
     let paid = [new, old].into_iter().find_map(|v| v["paid"].as_f64()).filter(|n| (0.0..=100_000.0).contains(n)).unwrap_or(0.0);
-    json!({ "theme": theme, "limits": limits, "welcomed": welcomed, "paid": paid })
+    // Whether Squadron Build opens along with this app, on a PC that has it.
+    let together = [new, old].into_iter().find_map(|v| v["together"].as_bool()).unwrap_or(true);
+    json!({ "theme": theme, "limits": limits, "welcomed": welcomed, "paid": paid, "together": together })
 }
 
 pub fn save(app: &App, input: &Value) -> Result<Value, String> {

@@ -281,7 +281,7 @@ namespace SquadronWidgets
         void Fill(Forms.ContextMenuStrip m, Pane on)
         {
             m.Items.Clear();
-            Item(m, "Open Squadron", false, OpenSquadron);
+            Item(m, "Open Squadron Observe", false, OpenSquadron);
             m.Items.Add(new Forms.ToolStripSeparator());
             foreach (Pane pane in panes) { Pane p = pane; Item(m, p.Widget.Title, p.IsVisible, delegate { Turn(p, !p.IsVisible); }); }
             m.Items.Add(new Forms.ToolStripSeparator());

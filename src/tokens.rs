@@ -135,6 +135,8 @@ struct Counter<'a> {
     shared: &'a Mutex<Tokens>,
     folder: PathBuf,
     roots: [PathBuf; 2],
+    /// Where Squadron Build keeps the Claude accounts that were added there. Each has chats of its own.
+    accounts: PathBuf,
     /// How far each file was read, and the model that a ChatGPT chat was using there.
     files: HashMap<u64, (u64, String)>,
     /// Answers that were counted. Chats that are continued or split off repeat the ones before.
@@ -157,6 +159,8 @@ pub fn watch(shared: &'static Mutex<Tokens>, folder: PathBuf) {
         let at = |name: &str, usual: &str, below: &str| folder_from(name).or_else(|| home().map(|h| h.join(usual))).unwrap_or_default().join(below);
         let roots = [at("CLAUDE_CONFIG_DIR", ".claude", "projects"), at("CODEX_HOME", ".codex", "sessions")];
         let mut counter = Counter::open(shared, folder, roots, now_ms());
+        // A test copy never looks into the person's real folders. Its settings folder kept the first name it had.
+        counter.accounts = if std::env::var_os("SQUADRON_PORT").is_some() { folder_from("SQUADRON_PARTNER") } else { crate::desktop::settings_of("Hangar") }.map(|f| f.join("accounts")).unwrap_or_default();
         loop {
             counter.round(now_ms());
             std::thread::sleep(EVERY);
@@ -189,7 +193,7 @@ fn list(folder: &Path, deep: u8, since: i64, found: &mut Vec<(PathBuf, u64, i64)
 
 impl<'a> Counter<'a> {
     fn open(shared: &'a Mutex<Tokens>, folder: PathBuf, roots: [PathBuf; 2], now: i64) -> Self {
-        let mut c = Counter { shared, folder, roots, files: HashMap::new(), seen: HashSet::new(), fresh: Vec::new(), oldest: now / HOUR - KEPT_HOURS, rest: !cfg!(windows) };
+        let mut c = Counter { shared, folder, roots, accounts: PathBuf::new(), files: HashMap::new(), seen: HashSet::new(), fresh: Vec::new(), oldest: now / HOUR - KEPT_HOURS, rest: !cfg!(windows) };
         let kept: Value = fs::read(c.folder.join("tokens.json")).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or(Value::Null);
         let answers = fs::read(c.folder.join("tokens.seen")).unwrap_or_default();
         // The two files belong together. If one is missing or cut off, counting starts again.
@@ -246,9 +250,10 @@ impl<'a> Counter<'a> {
         let mut work = Vec::new();
         let mut open = HashSet::new();
         let mut whole = 0;
-        for (tool, root) in self.roots.iter().enumerate() {
+        let added = fs::read_dir(&self.accounts).into_iter().flatten().flatten().map(|a| (0, a.path().join("projects")));
+        for (tool, root) in self.roots.iter().cloned().enumerate().chain(added) {
             let mut found = Vec::new();
-            list(root, 6, since, &mut found);
+            list(&root, 6, since, &mut found);
             for (path, size, changed) in found {
                 let name = hash(path.to_string_lossy().as_bytes());
                 open.insert(name);
@@ -541,6 +546,16 @@ mod tests {
         let again = Mutex::new(Tokens::default());
         Counter::open(&again, root.join("kept"), roots(), NOW).round(NOW);
         assert_eq!(look(&again.lock().unwrap(), 0, 0), [30, 900, 6000, 150, 1, 2]);
+
+        // A chat with another Claude account, started in Squadron Build
+        let other = root.join("accounts").join("a2").join("projects").join("C--dev-app");
+        fs::create_dir_all(&other).unwrap();
+        fs::write(other.join("d.jsonl"), answer("msg_4", "Read")).unwrap();
+        let more = Mutex::new(Tokens::default());
+        let mut counter = Counter::open(&more, root.join("kept"), roots(), NOW);
+        counter.accounts = root.join("accounts");
+        counter.round(NOW);
+        assert_eq!(look(&more.lock().unwrap(), 0, 0), [40, 1200, 8000, 200, 2, 2]);
         let _ = fs::remove_dir_all(root);
     }
 }

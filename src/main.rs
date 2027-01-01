@@ -16,6 +16,7 @@ mod hook;
 #[cfg(all(any(windows, target_os = "linux"), feature = "share"))]
 mod install;
 mod limits;
+mod partner;
 mod plan;
 mod projects;
 mod room;
@@ -23,6 +24,7 @@ mod sensors;
 mod sessions;
 mod settings;
 mod setup;
+mod startup;
 mod system;
 mod tokens;
 mod widgets;
@@ -46,9 +48,9 @@ const PAGE: &str = include_str!("page.html");
 const CLOSED_AFTER: Duration = Duration::from_secs(180);
 const KEY_LASTS: Duration = Duration::from_secs(600);
 /// For anyone who comes without a key. A window that is reloaded still knows the token, and gets a new key with it.
-const CLOSED: &str = r#"<!doctype html><html lang="en"><meta charset="utf-8"><title>Squadron</title>
+const CLOSED: &str = r#"<!doctype html><html lang="en"><meta charset="utf-8"><title>Squadron Observe</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#08090b;color:#aab1bb;font:16px/1.6 system-ui,sans-serif}h1{margin:0;color:#fff;font-size:24px}p{margin:8px 24px}</style>
-<main hidden><h1>Open Squadron again</h1><p>This window belongs to an earlier start. Open Squadron the way you usually do.</p></main>
+<main hidden><h1>Open Squadron Observe again</h1><p>This window belongs to an earlier start. Open it the way you usually do.</p></main>
 <script>(async () => {
   const token = sessionStorage.getItem("squadron"), answer = token && await fetch("/api/key", { headers: { "X-Squadron": token } }).catch(() => null);
   if (answer && answer.ok) return location.replace("/?key=" + (await answer.json()).key);
@@ -178,6 +180,9 @@ pub fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
     command
 }
 
+/// Set when the other app started this one: the window then opens without coming to the front.
+const CALM: &str = "SQUADRON_CALM";
+
 fn main() {
     desktop::tidy_path();
     #[cfg(windows)]
@@ -192,12 +197,14 @@ fn main() {
     if step_aside() {
         return;
     }
+    let along = std::env::args().any(|a| a == "--along");
     let workspace = setup::folder();
     let server = match listen(&workspace) {
         Ok(server) => server,
-        // Already running: just show the window again.
+        // Already running: just show the window again. Squadron Build only wants it to run.
+        Err(Some(_)) if along => return,
         Err(Some(key)) => return open_window(&key),
-        Err(None) => return eprintln!("Squadron found no free port. Set SQUADRON_PORT to one that is free."),
+        Err(None) => return eprintln!("Squadron Observe found no free port. Set SQUADRON_PORT to one that is free."),
     };
     let app = Arc::new(App {
         settings: Mutex::new(settings::read(&workspace)),
@@ -234,6 +241,15 @@ fn main() {
             }
         }
     });
+    partner::leave_note();
+    #[cfg(windows)]
+    startup::refresh();
+    if along {
+        // The window that the person is in stays in front.
+        std::env::set_var(CALM, "1");
+    } else if app.settings.lock().unwrap()["together"] == true {
+        let _ = partner::open(&["--along"]);
+    }
     open_window(&new_key(&app));
 
     for request in server.incoming_requests() {
@@ -349,7 +365,13 @@ fn handle(app: &App, mut request: Request) {
         (Method::Post, "/api/test") => app.reports.lock().unwrap().take(&json!({ "id": "squadron-test", "name": "Test agent", "tool": "Test", "status": "working", "doing": "Saying hello", "minutes": 1 }), hook::now_ms()),
         (Method::Get, "/api/connect") => Ok(connect::read(port())),
         (Method::Post, "/api/connect") => connect::save(port()),
+        (Method::Post, "/api/hangar") => match input["chat"].as_str() {
+            Some(id) => partner::chat(id).ok_or("That chat is not in Squadron Build.".to_string()).and_then(|id| partner::open(&["--chat", id])),
+            None => partner::open(&[]),
+        }
+        .map(|_| json!({})),
         (Method::Post, "/api/widgets") => widgets::set(&input),
+        (Method::Post, "/api/startup") => startup::change(input["on"] == true),
         (Method::Get, "/api/setup") => setup::read(app),
         (Method::Post, "/api/setup") => setup::save(app, &input),
         (Method::Post, "/api/setup/look") => setup::look(&input),
@@ -415,7 +437,12 @@ fn glance(app: &App) -> Value {
 fn team(app: &App) -> Value {
     let mut team = app.team.lock().unwrap().read();
     let (mut others, handed) = app.chats.lock().unwrap().read();
-    others.extend(app.reports.lock().unwrap().show(hook::now_ms()));
+    let mut reports = app.reports.lock().unwrap().show(hook::now_ms());
+    if let Some(claude) = team["agents"].as_array_mut() {
+        reports = partner::join(claude, reports);
+    }
+    reports = partner::join(&mut others, reports);
+    others.extend(reports);
     team["reported"] = json!(others);
     if let Some(hands) = team["hands"].as_array_mut() {
         hands.extend(handed);
@@ -517,7 +544,7 @@ fn state(app: &App) -> Value {
     usage.extend(app.reports.lock().unwrap().usage(hook::now_ms()));
     let (passed, room) = check_limits(app, &pc, &sensors, &team, &docker, &usage);
     let settings = app.settings.lock().unwrap().clone();
-    json!({ "settings": settings, "widgets": widgets::read(), "passed": passed, "room": room, "usage": usage, "fresh": fresh, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
+    json!({ "settings": settings, "hangar": partner::find().is_some(), "widgets": widgets::read(), "startup": startup::on(), "passed": passed, "room": room, "usage": usage, "fresh": fresh, "pc": pc, "sensors": sensors, "team": team, "docker": docker, "groups": list.groups, "projects": list.projects, "problems": list.problems,
         "roots": list.roots, "setup": setup::needed(&app.workspace), "by_hand": setup::by_hand(&app.workspace), "claude": claude || chatgpt })
 }
 

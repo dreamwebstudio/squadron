@@ -104,12 +104,48 @@ struct Agent {
     recall: bool, // the checklist may have begun before the part that was read
 }
 
+/// A workflow, from its own notes. Its helpers are not marked as finished: the last thing they write is the
+/// step that hands in their result, which looks like a step that is still to be followed by another.
+#[derive(Default)]
+struct Run {
+    size: u64,
+    done: HashSet<String>,
+    ended: i64,
+}
+
+impl Run {
+    /// `folder` is <session>/subagents/workflows/<run>. At the end, <session>/workflows/<run>.json is written too.
+    fn read(&mut self, folder: &Path) {
+        let end = folder.ancestors().nth(3).zip(folder.file_name()).map(|(session, run)| session.join("workflows").join(run).with_extension("json"));
+        self.ended = end.and_then(|f| fs::metadata(f).ok()).map_or(0, |m| modified(&m));
+        let Ok(mut file) = File::open(folder.join("journal.jsonl")) else { return };
+        let size = file.metadata().map_or(0, |m| m.len());
+        if size < self.size {
+            *self = Run { ended: self.ended, ..Run::default() };
+        }
+        let mut new = Vec::new();
+        if size == self.size || file.seek(SeekFrom::Start(self.size)).is_err() || file.read_to_end(&mut new).is_err() {
+            return;
+        }
+        // The last line may be half written. It is read again next time.
+        let whole = new.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+        self.size += whole as u64;
+        for line in new[..whole].split(|b| *b == b'\n').filter(|l| find(l, b"\"result\"").is_some()) {
+            let o: Value = serde_json::from_slice(line).unwrap_or_default();
+            if let Some(aid) = o["agentId"].as_str().filter(|_| o["type"] == "result") {
+                self.done.insert(aid.to_string());
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Team {
     home: PathBuf,
     pids: Vec<u32>,
     sessions: HashMap<String, Session>,
     agents: HashMap<String, Agent>,
+    runs: HashMap<PathBuf, Run>,
     hands: Vec<Hand>,
     seen_hands: HashSet<String>,
     files: HashMap<String, (Option<PathBuf>, Instant)>,
@@ -143,10 +179,22 @@ impl Team {
             self.searched = Some(Instant::now());
             self.find_files(now);
         }
+        let busy: HashSet<PathBuf> = self.agents.values().filter(|a| a.workflow && !a.finished).filter_map(|a| Some(a.file.as_ref()?.parent()?.to_path_buf())).collect();
+        self.runs.retain(|folder, _| busy.contains(folder));
+        for folder in busy {
+            self.runs.entry(folder.clone()).or_default().read(&folder);
+        }
         let mut news: Vec<Hand> = Vec::new();
         for agent in self.agents.values_mut() {
-            let finished = !agent.lead && agent.read_meta(now);
+            let mut finished = !agent.lead && agent.read_meta(now);
             agent.read_new(now, &mut news);
+            if let Some(run) = agent.file.as_ref().and_then(|f| self.runs.get(f.parent()?)).filter(|_| agent.workflow && agent.read && !agent.finished) {
+                if run.done.contains(&agent.aid) {
+                    (agent.finished, agent.finished_at, finished) = (true, agent.last, true);
+                } else if run.ended > 0 && run.ended + 5000 >= agent.last {
+                    agent.stopped = true;
+                }
+            }
             agent.hurry(now, &mut news);
             if finished && !agent.handed && !agent.stopped && now - agent.finished_at < RECENT {
                 // Helpers that end without handing in a report still give their result back.
@@ -433,6 +481,10 @@ impl Team {
         if !a.lead && a.stopped {
             return (say("done", "Stopped"), a.last, "");
         }
+        // Helpers live in the program of their session. Was that started again since, then they are gone, however they ended.
+        if !a.lead && a.last > 0 && a.last < session.started {
+            return (say("done", "Closed"), a.last, "");
+        }
         if a.lead {
             if ["wait", "input", "permission", "approv"].iter().any(|w| session.status.contains(w)) {
                 return (say("you", "Waiting for you"), session.status_at, "");
@@ -710,6 +762,8 @@ impl Agent {
             self.pending.push(Pending { id: id.into(), tool: tool.into(), ts, step, hand, sent: false });
         }
         self.ended = o["message"]["stop_reason"] == "end_turn" && self.pending.is_empty();
+        // A helper that got an error for an answer has ended. Does it go on after all, then the next line says so.
+        self.stopped = !self.lead && o["isApiErrorMessage"] == true;
     }
 
     fn seen(&mut self, ts: i64) {
@@ -916,6 +970,51 @@ mod tests {
         fs::remove_file(&file).unwrap();
     }
 
+    #[test]
+    fn helpers_that_are_gone_are_not_stuck() {
+        let home = std::env::temp_dir().join(format!("squadron-runs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        let own = home.join("projects").join("C--dev-app").join(SID);
+        let (helpers, run) = (own.join("subagents"), own.join("subagents").join("workflows").join("wf_1"));
+        for folder in [&run, &own.join("workflows"), &home.join("sessions")] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        let now = parse_time("2026-12-26T12:00:00.000Z");
+        let session = |started: i64| {
+            let o = json!({ "pid": 7, "sessionId": SID, "cwd": r"C:\dev\app", "name": "Boss", "status": "busy", "statusUpdatedAt": now, "updatedAt": now, "startedAt": started });
+            fs::write(home.join("sessions").join("7.json"), o.to_string()).unwrap();
+        };
+        session(now - 80 * MIN);
+        let line = |kind: &str, ts: i64, content: Value| json!({ "type": kind, "timestamp": iso(ts), "message": { "content": content } }).to_string() + "\n";
+        append(&own.with_extension("jsonl"), &line("user", now - 70 * MIN, json!("go")));
+        // Three in a workflow and one outside it, all quiet for twenty minutes after a step that was answered
+        let quiet = now - 20 * MIN;
+        for (folder, name) in [(&run, "a1"), (&run, "a2"), (&run, "a3"), (&helpers, "b1")] {
+            let file = folder.join(format!("agent-{name}.jsonl"));
+            append(&file, &line("assistant", quiet - 1000, json!([{ "type": "tool_use", "id": "t", "name": "StructuredOutput", "input": {} }])));
+            append(&file, &line("user", quiet, json!([{ "type": "tool_result", "tool_use_id": "t", "content": "ok" }])));
+        }
+        let mut team = Team { home: home.clone(), ..Team::default() };
+        team.follow(vec![7]);
+        let kinds = |team: &mut Team| {
+            let seen = team.read_at(now);
+            ["a1", "a2", "a3", "b1"].map(|n| seen["agents"].as_array().unwrap().iter().find(|a| a["id"] == format!("{SID}/{n}")).map_or("-".to_string(), |a| format!("{} {}", a["k"].as_str().unwrap(), a["w"].as_str().unwrap())))
+        };
+        assert_eq!(kinds(&mut team), ["stuck May be stuck"; 4]);
+        // One hands in its result. A half-written line counts once it is whole.
+        let journal = run.join("journal.jsonl");
+        append(&journal, "{\"type\":\"started\",\"agentId\":\"a2\"}\n{\"type\":\"result\",\"agentId\":\"a1\",\"result\":{}}\n{\"type\":\"result\",\"agen");
+        assert_eq!(kinds(&mut team), ["done Finished", "stuck May be stuck", "stuck May be stuck", "stuck May be stuck"]);
+        append(&journal, "tId\":\"a2\",\"result\":{}}\n");
+        assert_eq!(kinds(&mut team)[1], "done Finished");
+        // The workflow is over, so the third one is as well
+        fs::write(own.join("workflows").join("wf_1.json"), "{}").unwrap();
+        assert_eq!(kinds(&mut team), ["done Finished", "done Finished", "done Stopped", "stuck May be stuck"]);
+        // The program was started again since: whatever was still open in it is gone
+        session(now - 10 * MIN);
+        assert_eq!(kinds(&mut team)[3], "done Closed");
+        fs::remove_dir_all(&home).unwrap();
+    }
     #[test]
     fn follows_a_session_and_its_helper() {
         let home = std::env::temp_dir().join(format!("squadron-team-{}", std::process::id()));

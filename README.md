@@ -1,11 +1,11 @@
 <p align="center"><img src="art/logo.svg" width="88" alt=""></p>
-<h1 align="center">Squadron</h1>
+<h1 align="center">Squadron Observe</h1>
 <p align="center">See how your AI agents and your computer work together, and how far you can push them.</p>
 <p align="center"><a href="#download">Download</a> &nbsp; <a href="docs/GUIDE.md">Guide</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#tech-stack">Tech stack</a> &nbsp; <a href="#cicd-pipeline">CI/CD</a> &nbsp; <a href="CONTRIBUTING.md">Contribute</a></p>
 
 ![The Overview screen: agents at work in the middle, the projects they work on around them](docs/overview.jpg)
 
-**Push yourself and your computer further, and see what that takes.** Squadron shows how your AI agents and your hardware work together, live. You learn what is really going on, where the limit is, and what to change to get past it.
+**Push yourself and your computer further, and see what that takes.** Squadron Observe shows how your AI agents and your hardware work together, live. You learn what is really going on, where the limit is, and what to change to get past it.
 
 - **What is going on?** Who is working, on what, how far along, and who waits for you.
 - **What does it ask of my computer?** Processor, memory, graphics card, drives and containers, next to the agents that are at work.
@@ -15,6 +15,8 @@
 **It shows your agents. It does not manage them.** Squadron is the visual layer between you, your agents and your computer. You keep working with your agents where you always do.
 
 It is small, free and open source, and it runs on your own computer with no account and no sign-in.
+
+Up to version 1.4 its name was just Squadron. This page still says that for short, and so do the files you download.
 
 > **Still in the making.** Squadron works today, and there is more to come. Expect things to change, and [tell us](https://github.com/dreamwebstudio/squadron/issues) what would help you.
 
@@ -51,7 +53,7 @@ Gemini, OpenCode and Aider show up while they run, with less detail.
 
 | Your computer | Download | Then |
 |---|---|---|
-| **Windows** 10 or 11, 64-bit | [Squadron.zip](https://github.com/dreamwebstudio/squadron/releases/latest/download/Squadron.zip) | Open the zip and double-click `Squadron` |
+| **Windows** 10 or 11, 64-bit | [Squadron.zip](https://github.com/dreamwebstudio/squadron/releases/latest/download/Squadron.zip) | Open the zip and double-click `Squadron`. After that it is in the Start menu as Squadron Observe |
 | **Linux**, Intel or AMD | [Squadron-Linux.tar.gz](https://github.com/dreamwebstudio/squadron/releases/latest/download/Squadron-Linux.tar.gz) | Unpack it and run `./squadron` |
 | **Linux**, ARM | [Squadron-Linux-ARM.tar.gz](https://github.com/dreamwebstudio/squadron/releases/latest/download/Squadron-Linux-ARM.tar.gz) | Unpack it and run `./squadron` |
 | **Mac** (beta), macOS 11 or newer | [Squadron-Mac.zip](https://github.com/dreamwebstudio/squadron/releases/latest/download/Squadron-Mac.zip) | Unzip it, move `Squadron` to Applications and open it |
@@ -99,7 +101,7 @@ flowchart LR
 1. **Start.** Squadron takes port 8199, or the next free one, on `127.0.0.1` only. On Windows it opens a window of its own, with its own top bar. On Linux and Mac, that is a browser window without tabs (Chrome, Chromium, Edge or Brave), or your usual browser if there is none. Starting it again shows the window of the one that already runs.
 2. **Read.** It gathers what is described below, each at its own pace.
 3. **Draw.** The window asks for the whole picture every 3 seconds while you use it, every 6 when another app is in front and every 30 when it is hidden. The Agents screen asks for its agents every 1.5 seconds.
-4. **Stop.** When the window has been closed for three minutes, Squadron ends itself. There is no background service, and nothing starts with your computer unless you ask the widgets to.
+4. **Stop.** When the window has been closed for three minutes, Squadron ends itself. There is no background service, and nothing starts with your computer until you ask for it: **Start with Windows** is a switch in Settings, and the widgets have one of their own.
 
 ### The desktop widgets
 
@@ -189,7 +191,7 @@ The window uses these. All of them need the token, except the page itself, which
 | `POST /api/docker`, `/api/new` | Start or stop containers, make a new project |
 | `POST /api/size`, `/api/trees` | Measure a project, check its extra git worktrees |
 | `POST /api/settings`, `/api/group`, `/api/setup` | Save your choices |
-| `POST /api/widgets` | Turn the desktop widgets on or off |
+| `POST /api/widgets`, `/api/startup` | Turn the desktop widgets, or starting with Windows, on or off |
 | `GET` and `POST /api/connect` | See and set up the note for your agents |
 
 Other tools use `GET /hook` (instructions) and `/api/hook` (send a report, or read a short summary), without a token. Web pages are refused there.
@@ -233,7 +235,7 @@ flowchart LR
 - `--locked` makes every build use exactly the library versions in `Cargo.lock`.
 - The packaging stops if the builder's user name is found inside the app.
 
-**Trying it like a new person.** The packed download itself is opened in an empty user folder. The check then goes through the first start: setup opens, projects are found and listed, an agent is set up, the window opens with its key and only once, and strangers are refused. On Windows the widgets are turned on and drawn too. On Windows and Linux it also installs and removes itself. These are [`share/try.ps1`](share/try.ps1) and [`share/try.sh`](share/try.sh).
+**Trying it like a new person.** The packed download itself is opened in an empty user folder. The check then goes through the first start: setup opens, projects are found and listed, an agent is set up, the window opens with its key and only once, and strangers are refused. On Windows the widgets are turned on and drawn too, and **Start with Windows** is switched on. On Windows and Linux it also installs and removes itself. These are [`share/try.ps1`](share/try.ps1) and [`share/try.sh`](share/try.sh).
 
 **Continuous delivery: getting it to you.**
 

@@ -24,6 +24,8 @@ struct Report {
     tool: String,
     project: String,
     parent: String,
+    /// The id of its Claude Code or Codex chat, if it is one.
+    session: String,
     k: &'static str,
     doing: String,
     why: String,
@@ -111,6 +113,7 @@ impl Reports {
                 plan.set(steps);
             }
             let keep = |key: &str, most: usize, old: Option<String>| Some(word(input, key, most)).filter(|s| !s.is_empty()).or(old).unwrap_or_default();
+            let session = Some(exact("session", 80)).filter(|s| !s.is_empty()).or(old.as_ref().map(|o| o.session.clone())).unwrap_or_default();
             let (name, tool, project, parent, was, start, since) = match old {
                 Some(o) if o.k != "done" || k == "done" => (Some(o.name), Some(o.tool), Some(o.project), Some(o.parent), Some((o.k, o.doing)), o.start, o.since),
                 Some(o) => (Some(o.name), Some(o.tool), Some(o.project), Some(o.parent), None, now, now),
@@ -119,7 +122,7 @@ impl Reports {
             let doing = Some(word(input, "doing", 90)).filter(|s| !s.is_empty()).unwrap_or(usual.into());
             let since = if was == Some((k, doing.clone())) { since } else { now };
             let name = Some(keep("name", 70, name)).filter(|s| !s.is_empty()).unwrap_or_else(|| id.clone());
-            let report = Report { name, tool: keep("tool", 30, tool), project: Some(exact("project", 260)).filter(|s| !s.is_empty()).or(project).unwrap_or_default(), parent: Some(exact("parent", 80)).filter(|s| !s.is_empty()).or(parent).unwrap_or_default(), k, doing, why: word(input, "why", 160), plan, start, since, last: now, until: now + if k == "done" { DONE } else { minutes * MINUTE } };
+            let report = Report { name, tool: keep("tool", 30, tool), project: Some(exact("project", 260)).filter(|s| !s.is_empty()).or(project).unwrap_or_default(), parent: Some(exact("parent", 80)).filter(|s| !s.is_empty()).or(parent).unwrap_or_default(), session, k, doing, why: word(input, "why", 160), plan, start, since, last: now, until: now + if k == "done" { DONE } else { minutes * MINUTE } };
             self.agents.insert(id, report);
         }
         self.usage.extend(usage);
@@ -157,7 +160,7 @@ impl Reports {
                 let boss = if lead { String::new() } else { format!("r:{}", r.parent) };
                 json!({
                     "id": format!("r:{id}"), "sid": format!("r:{top}"), "lead": lead, "boss": boss, "name": r.name, "type": "", "agent": if r.tool.is_empty() { "Other" } else { &r.tool },
-                    "folder": r.project, "k": r.k, "w": r.doing, "file": "", "dir": "", "last_file": "", "why": r.why, "since": r.since, "last": r.last, "start": r.start, "asked": 0, "app": r.tool, "plan": r.plan.show(),
+                    "folder": r.project, "k": r.k, "w": r.doing, "session": r.session, "hangar": id.strip_prefix("hangar-").and_then(crate::partner::chat), "file": "", "dir": "", "last_file": "", "why": r.why, "since": r.since, "last": r.last, "start": r.start, "asked": 0, "app": r.tool, "plan": r.plan.show(),
                 })
             })
             .collect()

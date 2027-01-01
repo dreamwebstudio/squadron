@@ -24,12 +24,15 @@ pub fn home() -> Option<PathBuf> {
 
 /// The person's own settings folder for Squadron.
 pub fn settings() -> Option<PathBuf> {
+    settings_of("Squadron")
+}
+pub fn settings_of(app: &str) -> Option<PathBuf> {
     if cfg!(windows) {
-        folder_from("APPDATA").map(|p| p.join("Squadron"))
+        folder_from("APPDATA").map(|p| p.join(app))
     } else if cfg!(target_os = "macos") {
-        home().map(|h| h.join("Library/Application Support/Squadron"))
+        home().map(|h| h.join("Library/Application Support").join(app))
     } else {
-        folder_from("XDG_CONFIG_HOME").or_else(|| home().map(|h| h.join(".config"))).map(|p| p.join("squadron"))
+        folder_from("XDG_CONFIG_HOME").or_else(|| home().map(|h| h.join(".config"))).map(|p| p.join(app.to_lowercase()))
     }
 }
 
@@ -100,7 +103,7 @@ pub fn browse(url: &str) {
     let window = browser().is_some_and(|b| start(quiet_output(&mut Command::new(b)).args([&format!("--app={url}"), "--window-size=1600,960"])).is_ok());
     if !window && hand_over(url.as_ref()).is_err() {
         // The terminal may be closed by now, which is fine.
-        let _ = writeln!(std::io::stderr(), "Squadron is running. Open {url} in your browser.");
+        let _ = writeln!(std::io::stderr(), "Squadron Observe is running. Open {url} in your browser.");
     }
 }
 

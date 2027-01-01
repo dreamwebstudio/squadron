@@ -45,7 +45,11 @@ Test-That ((Send-Ask '/api/state').widgets -eq $false -and -not (Test-Path $widg
 Test-That (Send-Ask '/api/widgets' @{ on = $true }).on 'turns the widgets on'
 Start-Process $widgets -ArgumentList '--pictures', "`"$new\pictures`"", 'demo' -Wait
 Test-That (@(Get-ChildItem "$new\pictures" -Filter *.png | Where-Object Length -gt 2000).Count -eq 8) 'draws every widget'
+# A new computer may not have this list yet.
+$starts = { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue)."Squadron Observe $env:SQUADRON_PORT" }
+Test-That (-not (Send-Ask '/api/state').startup -and -not (& $starts)) 'does not start with Windows by itself'
+Test-That ((Send-Ask '/api/startup' @{ on = $true }).on -and (& $starts) -eq "`"$app`" --along") 'starts with Windows when asked to'
 Start-Process $app -ArgumentList '--uninstall', '--quiet' -Wait
 foreach ($i in 1..30) { if (-not (Test-Path $app)) { break }; Start-Sleep -Milliseconds 500 }
-Test-That (-not (Test-Path $app) -and -not (Test-Path $widgets) -and -not (Test-Path $file) -and [IO.File]::ReadAllText($note).Trim() -eq '# Mine') 'removes itself'
+Test-That (-not (Test-Path $app) -and -not (Test-Path $widgets) -and -not (Test-Path $file) -and -not (& $starts) -and [IO.File]::ReadAllText($note).Trim() -eq '# Mine') 'removes itself'
 'All good.'

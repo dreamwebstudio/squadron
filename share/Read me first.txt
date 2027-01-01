@@ -1,4 +1,4 @@
-SQUADRON
+SQUADRON OBSERVE
 See your projects, what is using your PC, and your coding agents in one window.
 
 SET IT UP
@@ -11,7 +11,7 @@ SET IT UP
    them to keep a checklist, which is a little extra work for them. Choose Just
    watch if you don't want that.
 
-After that, open Squadron from the Start menu or the Desktop.
+After that, open Squadron Observe from the Start menu or the Desktop.
 
 WHAT IT NEEDS
 Windows 10 or 11, 64-bit. Nothing else has to be installed.
@@ -29,6 +29,8 @@ GOOD TO KNOW
   and the setup wizard again.
 - Settings can also put widgets on your desktop, with your agents, usage
   limits and PC. While they are on, Squadron keeps running for them.
+- Start with Windows, also in Settings, opens it after you sign in. It is off
+  until you turn it on.
 - To change your project folders, open Projects and choose Folders.
 - An agent shows a percentage only while it keeps a checklist. After you turn
   checklists on, open agents may need a new session.
@@ -37,5 +39,6 @@ GOOD TO KNOW
 - It stops by itself about three minutes after you close the window.
 - Your settings are in %APPDATA%\Squadron. Your projects are not changed.
 - To update, open the newer Squadron the same way. Your settings stay.
-- To remove it, open Settings in Windows, then Apps, and uninstall Squadron.
+- To remove it, open Settings in Windows, then Apps, and uninstall
+  Squadron Observe.
   If you turned on checklists, Claude Code's list tool stays on.

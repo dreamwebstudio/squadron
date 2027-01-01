@@ -17,12 +17,15 @@ mod system {
     /// Makes or removes what Windows shows. SQUADRON_LINKS puts the shortcuts in another folder, for tests.
     const LINKS: &str = r#"$ErrorActionPreference = 'Stop'
 $places = if ($env:SQUADRON_LINKS) { $env:SQUADRON_LINKS } else { [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop') }
-$entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Squadron'
+$entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Squadron' + $(if ($env:SQUADRON_LINKS) { ' test' })
 foreach ($place in $places | Where-Object { $_ }) {
-  $link = Join-Path $place 'Squadron.lnk'
-  $s = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
-  if ($env:REMOVE) { if ($s.TargetPath -eq $env:APP) { Remove-Item -LiteralPath $link } }
-  else { $s.TargetPath = $env:APP; $s.WorkingDirectory = Split-Path $env:APP; $s.Description = 'See your projects, your PC and your agents'; $s.Save() }
+  # Up to 1.4 the shortcut was called Squadron.
+  foreach ($name in 'Squadron.lnk', 'Squadron Observe.lnk') {
+    $link = Join-Path $place $name
+    $s = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+    if ($s.TargetPath -eq $env:APP) { Remove-Item -LiteralPath $link }
+  }
+  if (-not $env:REMOVE) { $s.TargetPath = $env:APP; $s.WorkingDirectory = Split-Path $env:APP; $s.Description = 'See your projects, your PC and your agents'; $s.Save() }
 }
 if ($env:REMOVE) {
   if (Test-Path $entry) { Remove-Item $entry }
@@ -31,7 +34,7 @@ if ($env:REMOVE) {
 }
 else {
   New-Item $entry -Force | Out-Null
-  $values = @{ DisplayName = 'Squadron'; DisplayVersion = $env:VERSION; Publisher = 'Squadron'; DisplayIcon = $env:APP; InstallLocation = (Split-Path $env:APP); UninstallString = "`"$env:APP`" --uninstall"; QuietUninstallString = "`"$env:APP`" --uninstall --quiet" }
+  $values = @{ DisplayName = 'Squadron Observe'; DisplayVersion = $env:VERSION; Publisher = 'Squadron'; DisplayIcon = $env:APP; InstallLocation = (Split-Path $env:APP); UninstallString = "`"$env:APP`" --uninstall"; QuietUninstallString = "`"$env:APP`" --uninstall --quiet" }
   foreach ($name in $values.Keys) { Set-ItemProperty $entry $name $values[$name] }
   foreach ($name in 'NoModify', 'NoRepair') { Set-ItemProperty $entry $name 1 -Type DWord }
 }"#;
@@ -46,7 +49,7 @@ else {
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
         // MB_YESNO | MB_ICONQUESTION, or MB_ICONINFORMATION, always in front.
         let kind = if question { 0x4 | 0x20 } else { 0x40 } | 0x1_0000;
-        unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("Squadron").as_ptr(), kind) == 6 }
+        unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide("Squadron Observe").as_ptr(), kind) == 6 }
     }
 
     pub fn links(app: &Path, remove: bool) {
@@ -102,7 +105,7 @@ mod system {
         let Some(shared) = shared() else { return };
         // Inside the quotes of a desktop entry, these four have a meaning of their own, and a % always does.
         let run: String = app.to_string_lossy().chars().flat_map(|c| if "\"`$\\".contains(c) { vec!['\\', '\\', c] } else if c == '%' { vec!['%', '%'] } else { vec![c] }).collect();
-        let entry = format!("[Desktop Entry]\nType=Application\nName=Squadron\nComment=See your projects, your PC and your agents\nExec=\"{run}\"\nIcon=squadron\nTerminal=false\nCategories=Development;\n");
+        let entry = format!("[Desktop Entry]\nType=Application\nName=Squadron Observe\nComment=See your projects, your PC and your agents\nExec=\"{run}\"\nIcon=squadron\nTerminal=false\nCategories=Development;\n");
         for (file, text) in [("applications/squadron.desktop", entry.as_str()), ("icons/hicolor/scalable/apps/squadron.svg", include_str!("../art/logo.svg"))] {
             let file = shared.join(file);
             let _ = if remove { std::fs::remove_file(&file) } else { std::fs::create_dir_all(file.parent().unwrap_or(&shared)).and_then(|_| std::fs::write(&file, text)) };
@@ -131,12 +134,21 @@ pub fn run() -> bool {
     let Some(app) = system::place() else { return false };
     let Ok(me) = std::env::current_exe() else { return false };
     let asked = |word: &str| std::env::args().any(|a| a == word);
+    // Settings next to the file mean that someone keeps it in that folder on purpose.
+    let kept = setup::kept_beside() && !same(&me, &app);
     if asked("--uninstall") {
-        remove(&app, asked("--quiet"));
+        if kept {
+            forget(&me, asked("--quiet"));
+        } else {
+            remove(&app, asked("--quiet"));
+        }
         return true;
     }
-    // Settings next to the file mean that someone keeps it in that folder on purpose.
-    if same(&me, &app) || setup::kept_beside() || std::env::var_os("SQUADRON_DIR").is_some() {
+    // Such a copy can be an app like any other too, from where it is. So can one that was built here.
+    if asked("--install") && (kept || same(&me, &app)) {
+        system::links(&me, false);
+    }
+    if same(&me, &app) || kept || std::env::var_os("SQUADRON_DIR").is_some() {
         return false;
     }
     // If anything goes wrong, Squadron still opens from where it is.
@@ -179,13 +191,32 @@ fn stop(app: &Path) {
     }
 }
 
+/// Takes a copy that someone keeps in a folder of their own off the lists. That folder is theirs, so it stays as it is.
+fn forget(me: &Path, quietly: bool) {
+    let folder = me.parent().unwrap_or(me).display().to_string();
+    if !quietly && !system::message(&format!("Remove Squadron Observe from this PC?\n\nIt leaves the menu of apps and no longer starts by itself. The checklist note it gave your agents goes too. Its folder with your settings stays: {folder}"), true) {
+        return;
+    }
+    #[cfg(windows)]
+    {
+        crate::startup::set(false);
+        crate::widgets::remove(&me.with_file_name("Squadron Widgets.exe"));
+    }
+    stop(me);
+    system::links(me, true);
+    connect::Homes::new().forget();
+}
+
 fn remove(app: &Path, quietly: bool) {
-    let question = "Remove Squadron from this PC?\n\nThis also removes its settings and the checklist note it gave your agents. Your projects are not touched.";
+    let question = "Remove Squadron Observe from this PC?\n\nThis also removes its settings and the checklist note it gave your agents. Your projects are not touched.";
     if !quietly && !system::message(question, true) {
         return;
     }
     #[cfg(windows)]
-    crate::widgets::remove(&app.with_file_name("Squadron Widgets.exe"));
+    {
+        crate::startup::set(false);
+        crate::widgets::remove(&app.with_file_name("Squadron Widgets.exe"));
+    }
     stop(app);
     #[cfg(windows)]
     if let Some(cache) = crate::window::folder() {
@@ -208,7 +239,7 @@ fn remove(app: &Path, quietly: bool) {
         let _ = std::fs::remove_dir(folder);
     }
     if !quietly {
-        system::message("Squadron is removed.", false);
+        system::message("Squadron Observe is removed.", false);
     }
     system::delete(app);
 }

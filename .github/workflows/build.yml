@@ -75,6 +75,6 @@ jobs:
         with: { path: all, merge-multiple: true }
       - run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - run: cd all && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - run: gh release create "$GITHUB_REF_NAME" all/* --title "Squadron ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
+      - run: gh release create "$GITHUB_REF_NAME" all/* --title "Squadron Observe ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
         env:
           GH_TOKEN: ${{ github.token }}

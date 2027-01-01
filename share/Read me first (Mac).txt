@@ -1,4 +1,4 @@
-SQUADRON
+SQUADRON OBSERVE
 See your projects, what is using your PC, and your coding agents in one window.
 
 SET IT UP

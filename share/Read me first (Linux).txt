@@ -1,4 +1,4 @@
-SQUADRON
+SQUADRON OBSERVE
 See your projects, what is using your PC, and your coding agents in one window.
 
 SET IT UP
@@ -11,7 +11,7 @@ SET IT UP
    them to keep a checklist, which is a little extra work for them. Choose Just
    watch if you don't want that.
 
-After that, open Squadron from your menu of apps, or run squadron in a terminal.
+After that, open Squadron Observe from your menu of apps, or run squadron in a terminal.
 A new entry can take until your next sign-in to show.
 
 WHAT IT NEEDS

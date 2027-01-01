@@ -1,6 +1,6 @@
 # Guide
 
-Squadron shows your agents, your projects and your computer. It does not manage your agents: you keep working with them where you always do.
+Squadron Observe, or Squadron for short, shows your agents, your projects and your computer. It does not manage your agents: you keep working with them where you always do.
 
 ## The setup wizard
 
@@ -22,7 +22,7 @@ After you turn on checklists, agents that were already open may need a new sessi
 - **This PC:** the processor (one ray for each thread), memory (a ring of dots, the biggest app brightest) and graphics card, then CPU history, drives and fans, and a table of what is using the CPU and the memory, with a list for agents and one for Docker. The bottom bar leaves out what the open screen already shows.
 - **An agent's share:** processor and memory of its session, with every program it started. Helpers run inside their session, so they count together with it. ChatGPT's chats share one program, so they have one number. Programs that start and end within a few seconds can be missed. Work inside Docker or WSL is not included, because Windows does not say who asked for it.
 - **Room for more:** the free processor and memory up to your limits in Settings (95% and 90% if they are off), divided by what an agent here uses in a heavy minute. Nine out of ten minutes at work were lighter. It starts after 15 minutes of agent work, and looks back over the last 24 hours of it. It is an estimate: a very large build can need more, and the limits of your AI plan are not counted.
-- **Settings:** six themes (Graphite is the first one you see), the limits to be warned about, and **Checklists**. Limits only warn; nothing is ever stopped. CPU counts as the average of the last minute.
+- **Settings:** six themes (Graphite is the first one you see), the limits to be warned about, and **Checklists**. Limits only warn; nothing is ever stopped. CPU counts as the average of the last minute. On Windows, **Start with Windows** opens Squadron after you sign in, behind what you are doing. It is off until you turn it on, and Task Manager lists it too.
 
 - **Desktop widgets (Windows):** the switch in Settings puts them on your desktop, behind your windows. Drag to move them; they stick to edges and to each other. A click opens Squadron. A right click hides one, changes the size, locks them, keeps them in front, or starts them with Windows. They show the same numbers as the window, and use its theme. **What's running** lists the apps and Docker containers that use the most processor or memory. Where a number is missing, Windows does not say it.
 
@@ -77,8 +77,8 @@ Without a `projects.json`, a project gets Docker buttons when its folder has a c
 
 ## Remove it
 
-- **Windows:** open Settings, then Apps, and uninstall Squadron.
+- **Windows:** open Settings, then Apps, and uninstall Squadron Observe.
 - **Linux:** run `squadron --uninstall`.
 - **Mac:** move Squadron to the Trash. Its settings are in `~/Library/Application Support/Squadron`. If you turned on checklists, take out the part between `<!-- Squadron -->` and `<!-- /Squadron -->` in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
 
-On Windows and Linux this also removes the settings and the notes for your agents. Claude Code's list tool stays on. To turn it off, take `CLAUDE_CODE_ENABLE_TODO_TOOLS` out of `~/.claude/settings.json`.
+On Windows and Linux this also removes the settings and the notes for your agents, and it no longer starts with Windows. Claude Code's list tool stays on. To turn it off, take `CLAUDE_CODE_ENABLE_TODO_TOOLS` out of `~/.claude/settings.json`.
